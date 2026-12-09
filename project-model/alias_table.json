@@ -2093,6 +2093,12 @@
     "status": "verified",
     "type": "impl"
   },
+  "impl-prereqs-lib-dir-per-framework": {
+    "active": true,
+    "id": "0f87-6b19-ab3a-33b2",
+    "status": "verified",
+    "type": "impl"
+  },
   "impl-prereqs-mandatory": {
     "active": true,
     "id": "0f87-6a98-76a7-f34f",
@@ -3772,6 +3778,12 @@
     "id": "6f38-6a8c-2159-4b07",
     "status": "confirmed",
     "type": "req"
+  },
+  "prereqs-several-frameworks-lib-dir-last-only-obs": {
+    "active": true,
+    "id": "0f87-6b19-ab3a-d015",
+    "status": "recorded",
+    "type": "obs"
   },
   "prog-lib-default-to-module-name": {
     "active": true,
