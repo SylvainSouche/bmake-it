@@ -151,8 +151,27 @@ LDFLAGS += -Wl,-rpath,${_d:${_BMK_DEC}:Q}
 # hand. No found-guard against the same name resolving in more than one
 # _LIB_SEARCH_DIRS entry -- duplicate -l/-L flags are harmless.
 # @impl 0f87-6ab5-8e46-cfb1
-.include "${BMK_MKDIR}/mk.delayload.mk"
+# header-only-import-in-libs-req: a LIBS= entry may name a header-only import
+# (IMPORT_LIB=none): it orders that import before this module (module order is
+# read from LIBS= itself) and brings its headers, but there is nothing to link.
+# The import records that it is header-only in build/<KEY>/.header-only/<LIB>,
+# next to the .skipped marker; _LIBS_LINK is LIBS= without those entries, and is
+# what the -l flags, the library files, the link check and DELAYLOAD read.
+# @impl 0f87-6b19-7a31-3030
+_LIBS_LINK =
 .for _l in ${LIBS}
+_HEADER_ONLY.${_l} =
+.  for _d in ${_LIB_SEARCH_DIRS}
+.    if exists(${_d:${_BMK_DEC}}/../.header-only/${_l})
+_HEADER_ONLY.${_l} = yes
+.    endif
+.  endfor
+.  if empty(_HEADER_ONLY.${_l})
+_LIBS_LINK += ${_l}
+.  endif
+.endfor
+.include "${BMK_MKDIR}/mk.delayload.mk"
+.for _l in ${_LIBS_LINK}
 LDFLAGS += -l${_DELAY_LIB.${_l}:U${_l}}
 .  for _d in ${_LIB_SEARCH_DIRS}
 .    if exists(${_d:${_BMK_DEC}}/lib${_l}.linkdeps)
@@ -176,7 +195,7 @@ LDFLAGS += ${_LINKDEPS.${_l}}
 # @impl 0f87-6aba-a303-153e
 # @impl 7854-6ad0-fb85-c2c6
 _LIBS_FILES =
-.for _l in ${LIBS}
+.for _l in ${_LIBS_LINK}
 _LIB_FILE.${_l} != for _d in ${_LIB_SEARCH_DIRS_DEP:@_w@${_w:${_BMK_DEC}:Q}@}; do \
 	for _f in ${_LIB_FILE_FORMS:S/@/${_l}/g}; do \
 		if [ -f "$$_d/$$_f" ]; then echo "$$_d/$$_f"; break 2; fi; \

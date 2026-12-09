@@ -120,6 +120,26 @@ staging path. Since there's no library, a consuming module needs no
 `LIBS=` entry for it either — just the ordinary framework-level include
 path a `PREREQS=`-visible (or same-framework) module already gets.
 
+### Naming a header-only import in `LIBS=`
+
+(`header-only-import-in-libs-req`)
+
+A `LIBS=` entry may name a header-only import all the same, and it is the way
+to order it. Module build order is read from `LIBS=` and from nothing else, so a
+consumer without the entry gets no guarantee that the import is built, and its
+headers staged, before the consumer is compiled (a clean workspace build can
+find `app.m` before `libglm.m` and stop on a missing header); with the entry
+the import is built first and its headers are on the consumer's include path.
+There is nothing to link: the import module records that it is header-only in
+`build/<KEY>/.header-only/<LIB>`, next to the `.skipped/<LIB>` marker, and every
+module that names it leaves it out of the `-l` flags, the library files its link
+depends on, the link check, the transitive link dependencies and `DELAYLOAD`
+(`_LIBS_LINK` in `mk.searchpaths.mk` is `LIBS=` without those entries). It
+works in the same framework and in a framework reached through `PREREQS=`, and
+for a library as well as a program. A name that is not a header-only import
+still has to be a library: `LIBS=nosuch` stops at the link with "has not been
+built yet". Reported from draftpad; case 120.
+
 This is the half of the original proposal that goes through the full
 `IMPORT=` module -- for a header-only dependency a module reaches via
 its own ordinary `CFLAGS+=`/`CXXFLAGS+=` instead (no `IMPORT=` module at

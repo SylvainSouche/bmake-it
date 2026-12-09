@@ -45,7 +45,7 @@ DELAYLOAD ?= no
 _DELAYLOAD_NOTES =
 _DELAYLOAD_ERRORS =
 _DELAYLOAD_FILES =
-.for _l in ${LIBS}
+.for _l in ${_LIBS_LINK}
 .  if defined(DELAYLOAD.${_l})
 .    if ${DELAYLOAD.${_l}} != "yes" && ${DELAYLOAD.${_l}} != "no"
 .      error "DELAYLOAD.${_l}=${DELAYLOAD.${_l}}: expected yes or no"

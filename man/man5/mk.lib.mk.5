@@ -107,6 +107,9 @@ Never the whole prefix.
 .It Va IMPORT_LIB
 .Cm none :
 a header-only import, with no library to find.
+A module may still name it in
+.Va LIBS :
+that builds the import first and brings its headers, and links nothing.
 .It Va IMPORT_PREFIX , Va IMPORT_CFLAGS , Va IMPORT_LIBS
 Set in a hook file, these resolve the import before
 .Va IMPORT

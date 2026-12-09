@@ -709,6 +709,14 @@ OBJS += ${OBJDIR}/${_s:R}.o
 _create_dirs:
 	@mkdir -p ${_OBJDIR:Q} ${_LIBOUT_DIR:Q} ${.CURDIR:Q}/${INCDIR_LOCAL}
 	@rm -f ${_FWDIR:Q}/${BUILD_ROOT}/.skipped/${LIB}
+# header-only-import-in-libs-req: a header-only import says so, for the modules
+# whose LIBS= names it (mk.searchpaths.mk); any other module takes it back.
+# @impl 0f87-6b19-7a31-3030
+.if ${IMPORT_LIB:U} == "none"
+	@mkdir -p ${_FWDIR:Q}/${BUILD_ROOT}/.header-only && : > ${_FWDIR:Q}/${BUILD_ROOT}/.header-only/${LIB}
+.else
+	@rm -f ${_FWDIR:Q}/${BUILD_ROOT}/.header-only/${LIB}
+.endif
 
 # nested-srcs-objdir-req: each compile rule below mkdir -p's its own
 # ${.TARGET:H} (the object's own subdirectory, from a nested SRCS=
@@ -804,7 +812,7 @@ all: _check_inputs_hash _create_dirs _create_prereq_links ${LIBDIR_LOCAL}/${STAT
 _OWN_LINKDEPS = ${_IMPORT_LIBS:N-l${LIB}:N${:U-L${_IMPORT_LIBDIR}:Q:Q}}
 .else
 _OWN_LINKDEPS =
-.  for _l in ${LIBS}
+.  for _l in ${_LIBS_LINK}
 # transitive-linkdeps-missing-L-fix-req: the resolved -L<dir> (link
 # time) AND -Wl,-rpath,<dir> (run time, shared libs only -- no rpath
 # concept on Windows) travel alongside -l<name>, not just the bare name
@@ -1465,7 +1473,7 @@ ${LIBDIR_LOCAL}/${SHLIB_NAME}: ${OBJS} ${_LIBS_FILES} ${_DELAYLOAD_FILES}
 .for _l in ${_DELAYLOAD_NOTES}
 	@echo "note: DELAYLOAD.${_l}=yes has no effect on ${BMK_TARGET_KEY:U${TARGET}}: delay loading exists only for MSVC and mingw-w64 output, so ${_l} loads when lib${LIB} loads"
 .endfor
-.for _l in ${LIBS}
+.for _l in ${_LIBS_LINK}
 	@_found=no; \
 	for _d in ${_LIB_SEARCH_DIRS_SH}; do \
 		for _f in ${_LIB_FILE_FORMS:S/@/${_l}/g}; do \

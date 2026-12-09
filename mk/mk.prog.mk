@@ -157,7 +157,7 @@ ${_BINOUT}: ${OBJS} ${_LIBS_FILES} ${_DELAYLOAD_FILES}
 .for _l in ${_DELAYLOAD_NOTES}
 	@echo "note: DELAYLOAD.${_l}=yes has no effect on ${BMK_TARGET_KEY:U${TARGET}}: delay loading exists only for MSVC and mingw-w64 output, so ${_l} loads when ${PROG} starts"
 .endfor
-.for _l in ${LIBS}
+.for _l in ${_LIBS_LINK}
 	@_found=no; \
 	for _d in ${_LIB_SEARCH_DIRS_SH}; do \
 		for _f in ${_LIB_FILE_FORMS:S/@/${_l}/g}; do \

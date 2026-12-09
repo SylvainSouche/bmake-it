@@ -1457,6 +1457,24 @@
     "status": "confirmed",
     "type": "req"
   },
+  "header-only-import-in-libs-dec": {
+    "active": true,
+    "id": "0f87-6b19-7a1d-4048",
+    "status": "recorded",
+    "type": "dec"
+  },
+  "header-only-import-in-libs-req": {
+    "active": true,
+    "id": "0f87-6b19-7a1d-ca87",
+    "status": "confirmed",
+    "type": "req"
+  },
+  "header-only-import-libs-and-order-obs": {
+    "active": true,
+    "id": "0f87-6b19-7a1c-54c0",
+    "status": "recorded",
+    "type": "obs"
+  },
   "header-only-import-req": {
     "active": true,
     "id": "0f87-6abe-3f35-5413",
@@ -1766,6 +1784,12 @@
   "impl-header-only-import": {
     "active": true,
     "id": "0f87-6abe-3f35-6680",
+    "status": "verified",
+    "type": "impl"
+  },
+  "impl-header-only-import-in-libs": {
+    "active": true,
+    "id": "0f87-6b19-7a31-3030",
     "status": "verified",
     "type": "impl"
   },

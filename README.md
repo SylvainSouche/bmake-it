@@ -292,7 +292,8 @@ progress messages print only when work happened.
   unrelated dependency with no `-L` of its own and break the link (see
   `docs/spec/25-imported-libraries.md`). `IMPORT_LIB=none` declares a
   header-only import (no `lib<LIB>.*` anywhere, by design — glm's real
-  case); `IMPORT_HEADERS=` accepts a shell glob, staging every match
+  case), which a consumer may name in `LIBS=` to build it first and see its
+  headers, nothing being linked; `IMPORT_HEADERS=` accepts a shell glob, staging every match
   (GDAL's ~150 loose headers). A `fetch:` (source kind) module's own
   resolved work tree root is on its include path automatically (no
   hand-written hook needed for Dear ImGui's own `backends/` layout, see
