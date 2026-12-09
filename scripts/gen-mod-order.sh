@@ -9,6 +9,13 @@
 set -eu
 OUT="${1:-.gen-mod-order.mk}"
 BMAKE="${BMAKE:-bmake}"
+# Nothing of this run stays, however it ends (sh runs no EXIT trap for a signal
+# by itself). @impl 7854-6ae9-ff93-1d73
+tmpdir=""
+trap 'rm -f "$OUT.tmp.$$"; [ -z "$tmpdir" ] || rm -rf "$tmpdir"' EXIT
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
 case "$BMAKE" in
     /*) ;;
     *)
@@ -31,6 +38,15 @@ BMK_PROG=gen-mod-order
 # leftover-module-dir-skipped-and-cleaned-req: a leftover (no makefile, only
 # build output) is not a module -- say so and go on.
 # @impl 7854-6ad2-021e-2621
+# path-characters-refused-upfront-req: a name Bmake It cannot carry is refused
+# here, before the first use of it.
+# @impl 0f87-6aee-e982-0f20
+. "$(dirname "$0")/bmk-names.sh"
+for d in *.m *.tst; do
+    [ -d "$d" ] || continue
+    bmk_is_leftover "$d" && continue
+    bmk_refuse "$d" module
+done
 mods=""
 for d in *.m; do
     [ -d "$d" ] || continue
@@ -39,7 +55,9 @@ for d in *.m; do
         continue
     fi
     name="${d%.m}"
-    mods="$mods $name"
+    # (mods, sorted, the dependency lists and the order file hold names written
+    # as one make word, bmk_enc: a name with a space in it must stay one name)
+    mods="$mods $(bmk_enc "$name")"
 done
 
 if [ -z "$mods" ]; then
@@ -49,14 +67,14 @@ if [ -z "$mods" ]; then
 fi
 
 tmpdir=$(mktemp -d)
-trap 'rm -rf "$tmpdir"' EXIT
 
 if [ -n "${BMK_MKDIR:-}" ]; then
     bmk_find_sys_mk || exit 1
 fi
 
 # @impl 7854-6ad0-c7d9-13f6
-for name in $mods; do
+for en in $mods; do
+    name=$(bmk_dec "$en")
     if [ ! -f "${name}.m/makefile" ]; then
         echo "gen-mod-order: error: module directory $(pwd)/${name}.m has no makefile but is not just build output (it holds: $(ls -A "${name}.m" | tr '\n' ' ')) -- every *.m directory is a module and needs one" >&2
         exit 1
@@ -72,15 +90,15 @@ for name in $mods; do
     if [ -z "$_chk" ] && find "${name}.m/src" \( -name '*.y' -o -name '*.yy' -o -name '*.l' -o -name '*.ll' \) 2>/dev/null | grep -q .; then
         _chk=grammar
     fi
-    [ -z "$_chk" ] || echo "${name}.m" >> "$tmpdir/check"
-    ids="$name"
+    [ -z "$_chk" ] || echo "${en}.m" >> "$tmpdir/check"
+    ids="$en"
     [ -n "$libid" ] && ids="$ids $libid lib${libid}"
     [ -n "$progid" ] && ids="$ids $progid"
     if [ -n "${BMK_DEBUG:-}" ]; then
         echo "gen-mod-order: $name LIBS=[$libs] LIB=[$libid] PROG=[$progid]" >&2
     fi
-    echo "$libs" > "$tmpdir/dep_${name}"
-    echo "$ids" > "$tmpdir/ids_${name}"
+    echo "$libs" > "$tmpdir/dep_${en}"
+    echo "$ids" > "$tmpdir/ids_${en}"
 done
 
 is_satisfied() {
@@ -131,7 +149,7 @@ while [ -n "$remaining" ] && [ "$progress" = "1" ]; do
 done
 
 if [ -n "$remaining" ]; then
-    echo "gen-mod-order.sh: dependency cycle detected among:$remaining" >&2
+    echo "gen-mod-order.sh: dependency cycle detected among:$(for _r in $remaining; do printf ' %s' "$(bmk_dec "$_r")"; done)" >&2
     exit 1
 fi
 

@@ -15,6 +15,13 @@ set -eu
 
 OUT="${1:-.gen-fw-order.mk}"
 BMAKE="${BMAKE:-bmake}"
+# Nothing of this run stays, however it ends (sh runs no EXIT trap for a signal
+# by itself). @impl 7854-6ae9-ff93-1d73
+tmpdir=""
+trap 'rm -f "$OUT.tmp.$$"; [ -z "$tmpdir" ] || rm -rf "$tmpdir"' EXIT
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
 case "$BMAKE" in
     /*) ;;
     *)
@@ -23,6 +30,8 @@ case "$BMAKE" in
         ;;
 esac
 
+BMK_PROG=gen-fw-order
+. "$(dirname "$0")/bmk-names.sh"
 fws=""
 for d in */; do
     [ -d "$d" ] || continue
@@ -31,7 +40,10 @@ for d in */; do
         build|distrib) continue ;;
     esac
     if [ -f "$name/makefile" ] && grep -q '^PREREQS' "$name/makefile" 2>/dev/null; then
-        fws="$fws $name"
+        # path-characters-refused-upfront-req
+        # @impl 0f87-6aee-e982-0f20
+        bmk_refuse "$name" other
+        fws="$fws $(bmk_enc "$name")"
     fi
 done
 
@@ -42,7 +54,6 @@ if [ -z "$fws" ]; then
 fi
 
 tmpdir=$(mktemp -d)
-trap 'rm -rf "$tmpdir"' EXIT
 
 # order-query-failure-is-error-req: a PREREQS= query that fails is an
 # error, not "no prerequisites" -- that used to put a framework before the
@@ -55,8 +66,10 @@ if [ -n "${BMK_MKDIR:-}" ]; then
     bmk_find_sys_mk || exit 1
 fi
 
+# (fws, sorted and the dependency lists hold names written as one make word,
+# bmk_enc: a name with a space in it must stay one name)
 for name in $fws; do
-    prereqs=$(bmk_query "$name/makefile" PREREQS) || exit 1
+    prereqs=$(bmk_query "$(bmk_dec "$name")/makefile" '${_PREREQS_E}') || exit 1
     echo "$prereqs" > "$tmpdir/dep_${name}"
 done
 
@@ -92,7 +105,7 @@ while [ -n "$remaining" ] && [ "$progress" = "1" ]; do
 done
 
 if [ -n "$remaining" ]; then
-    echo "gen-fw-order.sh: dependency cycle detected among:$remaining" >&2
+    echo "gen-fw-order.sh: dependency cycle detected among:$(for _r in $remaining; do printf ' %s' "$(bmk_dec "$_r")"; done)" >&2
     exit 1
 fi
 

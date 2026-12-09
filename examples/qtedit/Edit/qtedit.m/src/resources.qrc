@@ -1,0 +1,6 @@
+<RCC>
+    <qresource prefix="/">
+        <file>help.txt</file>
+        <file>sample.txt</file>
+    </qresource>
+</RCC>

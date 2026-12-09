@@ -293,6 +293,12 @@
     "status": "recorded",
     "type": "obs"
   },
+  "common-includable-first-req": {
+    "active": true,
+    "id": "0f87-6aea-dde0-0209",
+    "status": "confirmed",
+    "type": "req"
+  },
   "compiler-native-dependency-tracking-inapplicable-to-own-recipes": {
     "active": true,
     "id": "0f87-6ab5-841f-3f9a",
@@ -674,6 +680,12 @@
   "dep-order-generation-mechanism-req": {
     "active": true,
     "id": "6f38-6a8e-7e12-a30d",
+    "status": "confirmed",
+    "type": "req"
+  },
+  "dependency-paths-without-space-or-paren-req": {
+    "active": true,
+    "id": "0f87-6af0-c35a-4161",
     "status": "confirmed",
     "type": "req"
   },
@@ -1133,6 +1145,12 @@
     "status": "recorded",
     "type": "obs"
   },
+  "generated-header-same-module-ordering-obs": {
+    "active": true,
+    "id": "0f87-6b19-374c-2167",
+    "status": "recorded",
+    "type": "obs"
+  },
   "generated-headers-in-build-tree": {
     "active": true,
     "id": "6f38-6a8a-9a77-b1a2",
@@ -1142,6 +1160,18 @@
   "generated-headers-in-build-tree-req": {
     "active": true,
     "id": "6f38-6a8a-9a77-a8c9",
+    "status": "confirmed",
+    "type": "req"
+  },
+  "graceful-error-audit-cand": {
+    "active": true,
+    "id": "0f87-6aea-dde0-c690",
+    "status": "open",
+    "type": "cand"
+  },
+  "graceful-error-on-missing-variable-req": {
+    "active": true,
+    "id": "0f87-6aea-dde0-a9df",
     "status": "confirmed",
     "type": "req"
   },
@@ -1511,6 +1541,12 @@
     "status": "verified",
     "type": "impl"
   },
+  "impl-common-includable-first": {
+    "active": true,
+    "id": "0f87-6aea-ddec-7e01",
+    "status": "verified",
+    "type": "impl"
+  },
   "impl-copy-up-collision-different-modules-only": {
     "active": true,
     "id": "0f87-6ac0-c275-07a6",
@@ -1580,6 +1616,12 @@
   "impl-cxxstd-openmp": {
     "active": true,
     "id": "0f87-6ab6-00e8-b2f8",
+    "status": "verified",
+    "type": "impl"
+  },
+  "impl-dependency-paths-relative": {
+    "active": true,
+    "id": "0f87-6af0-c37a-26d0",
     "status": "verified",
     "type": "impl"
   },
@@ -1823,6 +1865,12 @@
     "status": "asserted",
     "type": "impl"
   },
+  "impl-late-setting-error": {
+    "active": true,
+    "id": "0f87-6aea-ddec-454d",
+    "status": "verified",
+    "type": "impl"
+  },
   "impl-ldflags-dedup-hook-timing-fix": {
     "active": true,
     "id": "0f87-6abe-8c3c-9ca3",
@@ -1931,6 +1979,12 @@
     "status": "asserted",
     "type": "impl"
   },
+  "impl-module-rules-relative-targets": {
+    "active": true,
+    "id": "0f87-6af0-8ab0-6f2f",
+    "status": "verified",
+    "type": "impl"
+  },
   "impl-msvc-cc-shell-quoting": {
     "active": true,
     "id": "7854-6adf-d52c-bc05",
@@ -1947,6 +2001,12 @@
     "active": true,
     "id": "0f87-6a98-96de-1865",
     "status": "asserted",
+    "type": "impl"
+  },
+  "impl-names-as-encoded-words": {
+    "active": true,
+    "id": "0f87-6af0-c379-4dfe",
+    "status": "verified",
     "type": "impl"
   },
   "impl-nested-invocation-reentrancy-guard": {
@@ -1983,6 +2043,12 @@
     "active": true,
     "id": "7854-6ad0-c2da-f4ce",
     "status": "asserted",
+    "type": "impl"
+  },
+  "impl-path-characters-check": {
+    "active": true,
+    "id": "0f87-6aee-e982-0f20",
+    "status": "verified",
     "type": "impl"
   },
   "impl-pkg-config-matches-output-abi": {
@@ -2027,10 +2093,52 @@
     "status": "verified",
     "type": "impl"
   },
+  "impl-qt-code-generation": {
+    "active": true,
+    "id": "0f87-6b19-389d-0387",
+    "status": "verified",
+    "type": "impl"
+  },
+  "impl-qt-explained-errors": {
+    "active": true,
+    "id": "0f87-6b19-389d-712e",
+    "status": "verified",
+    "type": "impl"
+  },
+  "impl-qt-module-flags-and-tools": {
+    "active": true,
+    "id": "0f87-6b19-389d-9e0a",
+    "status": "verified",
+    "type": "impl"
+  },
+  "impl-qt-test-case-119": {
+    "active": true,
+    "id": "0f87-6b19-5ecd-f007",
+    "status": "verified",
+    "type": "impl"
+  },
+  "impl-qt-translations": {
+    "active": true,
+    "id": "0f87-6b19-5ecd-8601",
+    "status": "verified",
+    "type": "impl"
+  },
+  "impl-qt-windows-kit-prefix": {
+    "active": true,
+    "id": "0f87-6b19-5ecd-8997",
+    "status": "verified",
+    "type": "impl"
+  },
   "impl-rade-export-header": {
     "active": true,
     "id": "0f87-6a9a-b8d2-c192",
     "status": "asserted",
+    "type": "impl"
+  },
+  "impl-recipe-paths-quoted": {
+    "active": true,
+    "id": "0f87-6af0-c379-1630",
+    "status": "verified",
     "type": "impl"
   },
   "impl-relink-on-libs-change": {
@@ -2351,6 +2459,12 @@
     "status": "confirmed",
     "type": "req"
   },
+  "include-first-and-graceful-errors-dec": {
+    "active": true,
+    "id": "0f87-6aea-dde0-3c4c",
+    "status": "recorded",
+    "type": "dec"
+  },
   "initial-domain-model": {
     "active": true,
     "id": "6f38-6a88-1836-bc1f",
@@ -2494,6 +2608,12 @@
     "id": "0f87-6abf-bef3-fed3",
     "status": "recorded",
     "type": "obs"
+  },
+  "late-setting-error-req": {
+    "active": true,
+    "id": "0f87-6aea-dde0-3d25",
+    "status": "confirmed",
+    "type": "req"
   },
   "layered-build-output-tree": {
     "active": true,
@@ -3029,6 +3149,12 @@
     "status": "superseded",
     "type": "req"
   },
+  "module-rules-relative-targets-req": {
+    "active": true,
+    "id": "0f87-6af0-8ab0-36db",
+    "status": "confirmed",
+    "type": "req"
+  },
   "module-skipped-after-failed-prereq-req": {
     "active": true,
     "id": "7854-6ae3-0a48-eaaa",
@@ -3142,6 +3268,12 @@
     "id": "0f87-6ad7-3ab0-b926",
     "status": "recorded",
     "type": "obs"
+  },
+  "names-travel-as-encoded-words-req": {
+    "active": true,
+    "id": "0f87-6af0-c35a-6527",
+    "status": "confirmed",
+    "type": "req"
   },
   "native-curdir-req": {
     "active": true,
@@ -3401,11 +3533,71 @@
     "status": "recorded",
     "type": "dec"
   },
+  "parallel-clean-build-fails-obs": {
+    "active": true,
+    "id": "0f87-6b19-38cc-2fbe",
+    "status": "recorded",
+    "type": "obs"
+  },
   "pass-values-down-req": {
     "active": true,
     "id": "7854-6ae8-fb43-5b08",
     "status": "confirmed",
     "type": "req"
+  },
+  "path-characters-bmake-limits-obs": {
+    "active": true,
+    "id": "0f87-6af0-c326-9a78",
+    "status": "recorded",
+    "type": "obs"
+  },
+  "path-characters-contract-cand": {
+    "active": true,
+    "id": "0f87-6aee-de2f-6191",
+    "status": "accepted",
+    "type": "cand"
+  },
+  "path-characters-contract-dec": {
+    "active": true,
+    "id": "0f87-6aee-e80b-9d27",
+    "status": "recorded",
+    "type": "dec"
+  },
+  "path-characters-measured-obs": {
+    "active": true,
+    "id": "0f87-6aee-de2f-d91d",
+    "status": "recorded",
+    "type": "obs"
+  },
+  "path-characters-names-as-words-dec": {
+    "active": true,
+    "id": "0f87-6af0-c333-88a5",
+    "status": "recorded",
+    "type": "dec"
+  },
+  "path-characters-percent-freebsd-obs": {
+    "active": true,
+    "id": "0f87-6af0-8766-9397",
+    "status": "recorded",
+    "type": "obs"
+  },
+  "path-characters-refused-upfront-req": {
+    "active": true,
+    "id": "0f87-6aee-e80b-538a",
+    "status": "confirmed",
+    "type": "req"
+  },
+  "path-characters-supported-req": {
+    "active": true,
+    "id": "0f87-6aee-e80b-ec3f",
+    "status": "confirmed",
+    "type": "req"
+  },
+  "path-characters-tool-limits-obs": {
+    "active": true,
+    "id": "0f87-6af0-fdd7-0289",
+    "status": "recorded",
+    "type": "obs"
   },
   "per-level-local-mk-directory": {
     "active": true,
@@ -3617,11 +3809,35 @@
     "status": "superseded",
     "type": "req"
   },
+  "qt-branch-unit-suite-debian-and-windows-refusal-obs": {
+    "active": true,
+    "id": "0f87-6b19-43cd-c7f6",
+    "status": "recorded",
+    "type": "obs"
+  },
+  "qt-capstone-app-translations-cand": {
+    "active": true,
+    "id": "0f87-6b19-342d-7537",
+    "status": "open",
+    "type": "cand"
+  },
+  "qt-debian13-build-and-selftest-obs": {
+    "active": true,
+    "id": "0f87-6b19-41b5-e3e1",
+    "status": "recorded",
+    "type": "obs"
+  },
   "qt-development-without-plumbing-req": {
     "active": true,
     "id": "0f87-6aaa-8c69-4170",
     "status": "confirmed",
     "type": "req"
+  },
+  "qt-macports-tool-and-flag-discovery-obs": {
+    "active": true,
+    "id": "0f87-6b19-342d-9f36",
+    "status": "recorded",
+    "type": "obs"
   },
   "qt-mechanism-original-implementation": {
     "active": true,
@@ -3641,6 +3857,30 @@
     "status": "confirmed",
     "type": "req"
   },
+  "qt-translations-folder-is-a-makefile-variable-dec": {
+    "active": true,
+    "id": "0f87-6b19-6462-9304",
+    "status": "recorded",
+    "type": "dec"
+  },
+  "qt-windows-kits-installed-on-pampam-obs": {
+    "active": true,
+    "id": "0f87-6b19-5536-6a5c",
+    "status": "recorded",
+    "type": "obs"
+  },
+  "qt-windows-official-kits-contents-obs": {
+    "active": true,
+    "id": "0f87-6b19-503c-8df5",
+    "status": "recorded",
+    "type": "obs"
+  },
+  "qtedit-validation-matrix-obs": {
+    "active": true,
+    "id": "0f87-6b19-608d-7c84",
+    "status": "recorded",
+    "type": "obs"
+  },
   "rade-inspiration": {
     "active": true,
     "id": "6f38-6a88-1836-f6c4",
@@ -3652,6 +3892,12 @@
     "id": "0f87-6a9a-c666-229d",
     "status": "recorded",
     "type": "obs"
+  },
+  "recipe-paths-quoted-req": {
+    "active": true,
+    "id": "0f87-6af0-c35a-fbd5",
+    "status": "confirmed",
+    "type": "req"
   },
   "recipe-status-capture-errexit-safe-dec": {
     "active": true,
@@ -4029,6 +4275,12 @@
     "active": false,
     "id": "6f38-6a8b-655d-b8d7",
     "status": "superseded",
+    "type": "req"
+  },
+  "temp-files-outlive-no-use-req": {
+    "active": true,
+    "id": "7854-6ae9-ff93-1d73",
+    "status": "confirmed",
     "type": "req"
   },
   "test-aggregation-continues-after-failure-req": {
@@ -4504,6 +4756,12 @@
     "id": "0f87-6aa7-bf8d-4b6b",
     "status": "confirmed",
     "type": "req"
+  },
+  "version-numbering-by-run": {
+    "active": true,
+    "id": "7854-6aec-7bdc-4500",
+    "status": "recorded",
+    "type": "dec"
   },
   "versioned-naming-bsd-lib-mk-req": {
     "active": true,

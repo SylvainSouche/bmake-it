@@ -9,13 +9,13 @@ BSD-make-native equivalent, introduced by this project.
 
 | Macro | Meaning | Status |
 |---|---|---|
-| `PARENT_WS=<path1> <path2> ...` | Ordered, space-delimited list of **absolute** paths to parent workspaces, searched in order for anything not found locally | New (`REQ-workspace-parent-macro-absolute-req`) |
+| `PARENT_WS=<path1> <path2> ...` | Ordered, space-delimited list of **absolute** paths to parent workspaces, searched in order for anything not found locally. A space, an apostrophe or a hash sign in a path is written with a backslash before it, as in `PREREQS=` | New (`REQ-workspace-parent-macro-absolute-req`) |
 
 ## Framework makefile (`.include <mk.framework.mk>`)
 
 | Macro | Meaning | Status |
 |---|---|---|
-| `PREREQS=<fw1> <fw2> ...` | **Mandatory**, even empty (`PREREQS=`). Ordered, space-delimited list of frameworks this one may `LIBS=`-link against and see the public headers of. All entries implicitly public — no per-entry visibility qualifier. Also doubles as the framework auto-discovery signal | New (`REQ-framework-prereqs-macro-req`, `REQ-prereqs-mandatory-even-empty-req`) |
+| `PREREQS=<fw1> <fw2> ...` | **Mandatory**, even empty (`PREREQS=`). Ordered, space-delimited list of frameworks this one may `LIBS=`-link against and see the public headers of. A space, an apostrophe or a hash sign in a name is written with a backslash before it (`My\ Fw`, `John\'s`, `C\#`). All entries implicitly public — no per-entry visibility qualifier. Also doubles as the framework auto-discovery signal | New (`REQ-framework-prereqs-macro-req`, `REQ-prereqs-mandatory-even-empty-req`) |
 | `PUBLIC_HEADERS_SYSTEM=yes` | This framework's public headers reach every `PREREQS=`-consumer via `-isystem` instead of `-I` — for a framework that wraps or vendors third-party code, so a consumer isn't flooded with warnings originating from headers it doesn't own | New (`REQ-public-headers-system-req`) |
 | `PLATFORMS=[!][-]<os[_arch]> ...`, `TOOLCHAINS=[!][-]<toolchain> ...`, `REASON.<entry>=<text>` | Where this is built: a plain entry means only these (others skipped quietly), `-` excludes quietly, a leading `!` makes the entry an error instead of a skip. See `28-platform-toolchain-constraints.md` | New (`REQ-platform-list-grammar-req`, `REQ-platform-constraint-evaluation-req`, `REQ-constraint-reason-message-req`) |
 
@@ -112,6 +112,40 @@ not just the most specific (`REQ-per-level-local-mk-directory-req`):
 Typical use: a module's own `mk/local.${TOOLCHAIN}.mk` appending an extra
 `CFLAGS` for one specific toolchain, without touching the shared
 `mk/*.mk` role files.
+
+### Reading `TARGET` in a module makefile (`common-includable-first-req`, `late-setting-error-req`)
+
+A module's top section runs before any Bmake It file, so `TARGET` is undefined
+there when the module is built on its own (from a workspace it arrives on the
+command line, which is why the same makefile behaves differently depending on
+where it is run). Two supported ways to depend on it:
+
+- **A hook file**, `mk/pre.${TARGET}.mk` (above): `LDFLAGS+=-lpsapi` in
+  `mk/pre.win.mk`. It is read after `TARGET` is resolved and works wherever
+  `bmake` is run. Use `pre` rather than `local` for flags the `REQUIRES=` header
+  probe must see.
+- **An early include**: `.include "mk.common.mk"` as the first line of the
+  module makefile, then `.if ${TARGET} == "win"`, then the role file. `mk.common.mk`
+  finds its own directory (`BMK_MKDIR` need not be set) and is include-guarded,
+  so the role file's own include of it does nothing.
+
+Either way `TOOLCHAIN`, `ABI`, `TARGET`, `TARGET_ARCH`, `OPENMP` and
+`SANITIZE` are read when `mk.common.mk` runs and must be set **before** it, on
+the command line or in the environment — `TOOLCHAIN` is project-wide, never per
+module, and a `pre` hook cannot set it. A different value afterwards stops the
+build (`mk.resolved.mk`, included by each role file after the `pre` hooks):
+
+```
+TOOLCHAIN=gcc was set after mk.common.mk had already resolved TOOLCHAIN=llvm -- ...
+Set TOOLCHAIN before the .include of mk.common.mk, or on the command line ...
+```
+
+Before this check such a setting was ignored without a message (`CC` stayed
+clang). Setting the value `mk.common.mk` already resolved is accepted. This is one
+case of the project-wide rule (`graceful-error-on-missing-variable-req`): a
+missing, invalid or too-late variable ends in a message that names the variable
+and the fix, never a raw bmake message or a silent wrong result. Test:
+`tests/cases/114-include-first-and-late-settings`.
 
 ## Test declarations (`.include <mk.test.mk>`, included by `mk.prog.mk`/`mk.lib.mk`)
 

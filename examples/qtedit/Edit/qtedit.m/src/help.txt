@@ -1,0 +1,5 @@
+qtedit 0.1
+
+A small text editor that exercises Qt through Bmake It: signals and
+slots, a worker thread, translations, files, the clipboard, printing
+and downloads over https.
