@@ -169,6 +169,44 @@ configuration makefile above, once per machine rather than in every project.
 Open: install prefix versus fixed directory; the Windows location
 (`config-levels-site-user-cand`).
 
+### Every level still to be defined from use cases (open)
+
+The two levels above are a sketch. Before any of them is implemented, **every
+level has to be defined by walking real use cases** — enterprise, site or
+computer, user, and the project levels (`PARENT_WS`, workspace, framework,
+module): where each lives, who writes it, what it may set, and which wins
+(`config-levels-full-definition-cand`). Use cases to walk:
+
+- a developer laptop with several projects;
+- a shared build machine;
+- a CI runner or container that cannot write `/etc` and has an ephemeral home
+  (`BMK_CONFIG_DIRS`);
+- an enterprise managed baseline, and a reproducible release build against a
+  developer build;
+- a project that must pin a toolchain for everyone, against a user preference;
+- a cross-compiling project whose sysroots differ per machine;
+- a Windows/Cygwin host with MSVC or EWDK;
+- an install under a prefix (MacPorts, pkgsrc);
+- an offline or air-gapped machine;
+- two projects on one machine with conflicting settings;
+- a module run directly, against the same module run from its workspace.
+
+Two facts from today's code frame that work
+(`hook-phases-run-after-toolchain-resolution-obs`):
+
+- **Hooks run too late to set `TOOLCHAIN` or `TARGET`.** `mk.common.mk`
+  defaults them and loads the toolchain file *before* the `pre` hooks, so a
+  `mk/pre.mk` with `TOOLCHAIN=gcc` changes the variable while `CC` stays clang.
+  Today a project-wide `TOOLCHAIN` comes from the command line or the
+  environment. Whether the levels need an **early defaults phase**, read before
+  `mk.common.mk` applies its defaults (set with `?=` so the command line and the
+  project win), is one of the questions the use cases must answer.
+- **A module's top section cannot read `TARGET`.** It runs before any Bmake It
+  file, so `TARGET` is defined there only when the workspace passes it. A hook
+  such as `mk/pre.win.mk` is the supported place for target-conditional flags;
+  `.include <mk.common.mk>` as the first line also defines `TARGET`, but a
+  `TOOLCHAIN=` set after it is silently ignored.
+
 ## Declaration, cache and reproducibility (decided; open sub-question marked)
 
 An environment is described by a **declaration** (distro and version, packages,
@@ -186,6 +224,9 @@ Open: whether the lockfile is in the first design
 
 ## Open
 
+- Define every configuration level — enterprise, site, user and the project
+  levels — from use cases, including an early defaults phase
+  (`config-levels-full-definition-cand`, section above).
 - Remote transport (ssh plus rsync first), who may write a shared cache, and,
   for a managed baseline, whether drift from it stops the build or only warns
   (`environment-remote-and-verification-cand`).

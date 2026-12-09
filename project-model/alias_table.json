@@ -329,6 +329,12 @@
     "status": "confirmed",
     "type": "req"
   },
+  "config-levels-full-definition-cand": {
+    "active": true,
+    "id": "0f87-6aea-3421-9f10",
+    "status": "open",
+    "type": "cand"
+  },
   "config-levels-site-user-cand": {
     "active": true,
     "id": "0f87-6acf-5c07-ab35",
@@ -1456,6 +1462,12 @@
     "id": "0f87-6ac0-c26d-f0ec",
     "status": "confirmed",
     "type": "req"
+  },
+  "hook-phases-run-after-toolchain-resolution-obs": {
+    "active": true,
+    "id": "0f87-6aea-3421-2356",
+    "status": "recorded",
+    "type": "obs"
   },
   "impl-abi-valid-for-target": {
     "active": true,
