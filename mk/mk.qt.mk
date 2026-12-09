@@ -29,8 +29,10 @@
 #
 # What this file does not do yet, and says so instead of failing late: a
 # cross build, and a Windows build for the Cygwin runtime (both are refused
-# below). Libraries (mk.lib.mk) do not include this file yet. lupdate, which
-# writes the .ts files from the sources, is not run by a build.
+# below). A library module (mk.lib.mk) takes QT_MODULES= the same way: its Qt
+# link flags go into its .linkdeps, so a module that links it needs no
+# QT_MODULES= of its own unless it includes Qt headers. lupdate, which writes
+# the .ts files from the sources, is not run by a build.
 QT_MODULES ?=
 .if !empty(QT_MODULES)
 QT_VERSION ?= 6
@@ -166,6 +168,17 @@ _QT_UIS  != find src -type f -name '*.ui' ! -path '*/.*' 2>/dev/null | sed 's|^s
 _QT_QRCS != find src -type f -name '*.qrc' ! -path '*/.*' 2>/dev/null | sed 's|^src/||' | sort || true
 _QT_TS   != find src -type f -name '*.ts' ! -path '*/.*' 2>/dev/null | sed 's|^src/||' | sort || true
 _QT_MOC_HDRS != find include -type f \( -name '*.h' -o -name '*.hh' -o -name '*.hpp' -o -name '*.hxx' \) ! -path '*/.*' -exec grep -lE 'Q_OBJECT|Q_GADGET|Q_NAMESPACE' {} + 2>/dev/null | sort || true
+# A library's public headers live in the framework (../include, and
+# ../local/include for the framework's own modules), not in the module. The
+# library runs moc on the ones it implements: a header with Q_OBJECT whose name
+# is a source file's (Counter.h for src/Counter.cpp), plus any named in
+# QT_MOC_HEADERS= (relative to those folders) for a header several files implement.
+# @impl 0f87-6b19-e122-2aea
+.      if defined(_QT_IN_LIB)
+_QT_MOC_PUB != { for h in ${QT_MOC_HEADERS:U}; do for d in ../include ../local/include; do [ -f "$$d/$$h" ] && { echo "$$d/$$h"; break; }; done; done; for s in $$(find src -type f \( -name '*.cpp' -o -name '*.cc' -o -name '*.cxx' -o -name '*.C' \) ! -path '*/.*' 2>/dev/null); do b=$$(basename "$$s"); b=$${b%.*}; for d in ../include ../local/include; do for e in h hh hpp hxx; do f="$$d/$$b.$$e"; if [ -f "$$f" ] && grep -qE 'Q_OBJECT|Q_GADGET|Q_NAMESPACE' "$$f"; then echo "$$f"; fi; done; done; done; } | sort -u || true
+_QT_MOC_HDRS += ${_QT_MOC_PUB}
+_QT_MOC_FLAGS_PUB = -I../include -I../local/include
+.      endif
 
 _QT_NEED.moc = ${_QT_MOC_HDRS}
 _QT_NEED.uic = ${_QT_UIS}
@@ -189,10 +202,10 @@ _QT_LOOKED = in ${_QT_DIRS:O:u:[*]} (named by pkg-config for Qt${QT_VERSION}Core
 .      endif
 
 # @impl 0f87-6b19-389d-0387
-_QT_OBJDIR = ${.CURDIR}/${OBJDIR}
+_QT_OBJDIR = ${OBJDIR}
 _QT_OBJS =
 _QT_UI_HDRS =
-_QT_MOC_FLAGS = -I${.CURDIR}/include ${_QT_INC_WIN:U}
+_QT_MOC_FLAGS = -Iinclude ${_QT_MOC_FLAGS_PUB:U} ${_QT_INC_WIN:U}
 # The tools run through qt-tool.sh, which hands Windows paths to the native
 # Qt tools of a Cygwin host and does nothing elsewhere.
 _QT_RUN = sh ${BMK_MKDIR}/../scripts/qt-tool.sh
@@ -200,28 +213,28 @@ _QT_RUN = sh ${BMK_MKDIR}/../scripts/qt-tool.sh
 # taken at run time, when CXXFLAGS is complete.
 .      for _h in ${_QT_MOC_HDRS}
 _QT_OBJS += ${_QT_OBJDIR}/moc_${_h:T:R}.o
-${_QT_OBJDIR}/moc_${_h:T:R}.cpp: ${.CURDIR}/${_h} ${_INPUTS_HASH_FILE}
+${_QT_OBJDIR}/moc_${_h:T:R}.cpp: ${_h} ${_INPUTS_HASH_FILE}
 	@mkdir -p ${.TARGET:H}
-	${_QT_RUN} ${MOC} ${_QT_MOC_FLAGS} ${CXXFLAGS:M-[DIF]*} ${.CURDIR}/${_h} -o ${.TARGET}
+	${_QT_RUN} ${MOC} ${_QT_MOC_FLAGS} ${CXXFLAGS:M-[DIF]*} ${_h} -o ${.TARGET}
 .      endfor
 .      for _u in ${_QT_UIS}
 _QT_UI_HDRS += ${_QT_OBJDIR}/ui_${_u:T:R}.h
-${_QT_OBJDIR}/ui_${_u:T:R}.h: ${.CURDIR}/src/${_u} ${_INPUTS_HASH_FILE}
+${_QT_OBJDIR}/ui_${_u:T:R}.h: src/${_u} ${_INPUTS_HASH_FILE}
 	@mkdir -p ${.TARGET:H}
-	${_QT_RUN} ${UIC} ${.CURDIR}/src/${_u} -o ${.TARGET}
+	${_QT_RUN} ${UIC} src/${_u} -o ${.TARGET}
 .      endfor
 .      for _q in ${_QT_QRCS}
 _QT_OBJS += ${_QT_OBJDIR}/qrc_${_q:T:R}.o
 # The files the resource file names are prerequisites too (rcc --list).
-_QT_QRC_FILES.${_q} != ${_QT_RUN} ${RCC} --list ${.CURDIR}/src/${_q} 2>/dev/null || true
-${_QT_OBJDIR}/qrc_${_q:T:R}.cpp: ${.CURDIR}/src/${_q} ${_QT_QRC_FILES.${_q}} ${_INPUTS_HASH_FILE}
+_QT_QRC_FILES.${_q} != ${_QT_RUN} ${RCC} --list src/${_q} 2>/dev/null || true
+${_QT_OBJDIR}/qrc_${_q:T:R}.cpp: src/${_q} ${_QT_QRC_FILES.${_q}} ${_INPUTS_HASH_FILE}
 	@mkdir -p ${.TARGET:H}
-	${_QT_RUN} ${RCC} ${.CURDIR}/src/${_q} -o ${.TARGET}
+	${_QT_RUN} ${RCC} src/${_q} -o ${.TARGET}
 .      endfor
 .      for _o in ${_QT_OBJS}
 ${_o}: ${_o:R}.cpp ${_INPUTS_HASH_FILE}
 	@mkdir -p ${.TARGET:H}
-	${CXX} ${CXXFLAGS} ${_DEP_CFLAGS} ${_DEP_CFLAGS:D-MF ${.TARGET:R}.d} -c ${_o:R}.cpp -o ${.TARGET}
+	${CXX} ${CXXFLAGS} ${_DEP_CFLAGS} ${_DEP_CFLAGS:D-MF ${.TARGET:R}.d} ${_QT_PIC:U} -c ${_o:R}.cpp -o ${.TARGET}
 .        if exists(${_o:R}.d)
 .          include "${_o:R}.d"
 .        endif
@@ -232,14 +245,14 @@ ${_o}: ${_o:R}.cpp ${_INPUTS_HASH_FILE}
 .      if !empty(QT_TRANSLATIONS_DIR:M/*) || !empty(QT_TRANSLATIONS_DIR:M[A-Za-z]\:*)
 _QT_TRDIR = ${QT_TRANSLATIONS_DIR}
 .      else
-_QT_TRDIR = ${.CURDIR}/${BUILD_ROOT}/${QT_TRANSLATIONS_DIR}
+_QT_TRDIR = ${BUILD_ROOT}/${QT_TRANSLATIONS_DIR}
 .      endif
 _QT_QMS =
 .      for _t in ${_QT_TS}
 _QT_QMS += ${_QT_TRDIR}/${_t:T:R}.qm
-${_QT_TRDIR}/${_t:T:R}.qm: ${.CURDIR}/src/${_t} ${_INPUTS_HASH_FILE}
+${_QT_TRDIR}/${_t:T:R}.qm: src/${_t} ${_INPUTS_HASH_FILE}
 	@mkdir -p ${.TARGET:H}
-	${_QT_RUN} ${LRELEASE} -silent ${.CURDIR}/src/${_t} -qm ${.TARGET}
+	${_QT_RUN} ${LRELEASE} -silent src/${_t} -qm ${.TARGET}
 .      endfor
 # A generated header is found next to the generated sources.
 .      if !empty(_QT_UI_HDRS)

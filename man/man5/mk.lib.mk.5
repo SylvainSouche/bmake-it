@@ -52,6 +52,10 @@ a Windows DLL has no version in its name.
 Generated headers to make public, by copying them to the framework's
 .Pa build/ Ns Ar KEY Ns Pa /include/ .
 Others stay private to the module.
+.It Va QT_MODULES
+Qt modules the library uses, as for a program
+.Pq Xr mk.qt.mk 5 .
+The Qt libraries are recorded for the modules that link it.
 .It Va LIBS
 Libraries to link.
 Link time only: headers come from
