@@ -2105,6 +2105,12 @@
     "status": "verified",
     "type": "impl"
   },
+  "impl-qt-freebsd-gcc-refused": {
+    "active": true,
+    "id": "0f87-6b19-d978-02c0",
+    "status": "verified",
+    "type": "impl"
+  },
   "impl-qt-module-flags-and-tools": {
     "active": true,
     "id": "0f87-6b19-389d-9e0a",
@@ -3832,6 +3838,12 @@
     "id": "0f87-6aaa-8c69-4170",
     "status": "confirmed",
     "type": "req"
+  },
+  "qt-freebsd-gcc-cannot-link-obs": {
+    "active": true,
+    "id": "0f87-6b19-d978-1dfc",
+    "status": "recorded",
+    "type": "obs"
   },
   "qt-macports-tool-and-flag-discovery-obs": {
     "active": true,

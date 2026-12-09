@@ -41,6 +41,13 @@ if [ "$BMK_T_OS" = win ]; then
         echo "skip: no Qt kit: QT_PREFIX is not set (the folder of an unpacked Qt 6 kit, bin include lib)" >&2; exit 77
     fi
 else
+    # FreeBSD's Qt is built with libc++: gcc (libstdc++) is refused before the build.
+    if [ "$(uname -s)" = FreeBSD ] && [ "$(bmake -V TOOLCHAIN 2>/dev/null)" = gcc ]; then
+        rc=0; bmake >fbsdgcc.log 2>&1 || rc=$?
+        [ $rc != 0 ] || { echo "Qt with TOOLCHAIN=gcc on FreeBSD must be refused" >&2; exit 1; }
+        said fbsdgcc.log "cannot be built with TOOLCHAIN=gcc on FreeBSD.*libc\+\+.*TOOLCHAIN=llvm" "gcc on FreeBSD"
+        echo "skip: Qt is refused with TOOLCHAIN=gcc on FreeBSD, as it should be (its Qt is built with libc++): use TOOLCHAIN=llvm" >&2; exit 77
+    fi
     if ! command -v pkg-config >/dev/null 2>&1 || ! pkg-config --exists $(for m in $mods; do printf 'Qt6%s ' $m; done) 2>/dev/null; then
         rc=0; bmake >noqt.log 2>&1 || rc=$?
         [ $rc != 0 ] || { echo "a missing Qt must stop the build" >&2; exit 1; }

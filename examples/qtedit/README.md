@@ -92,9 +92,10 @@ checks use OpenSSL):
 |---|---|---|
 | macOS arm64 (MacPorts, frameworks) | 6.12.0 | clang; also under `-fsanitize=address,undefined` |
 | Debian 13 amd64 (Debian's bmake 20200710) | 6.8.2 | gcc |
+| FreeBSD 15.1 amd64 (ports) | Qt 6 from packages | clang; `TOOLCHAIN=gcc` is refused (libc++ against libstdc++) |
 | Windows 10 under Cygwin | 6.12.0 mingw kit | clang, `ABI=mingw` |
 | Windows 10 under Cygwin | 6.12.0 msvc2022_64 kit | `TOOLCHAIN=msvc` (cl.exe, EWDK) |
 | Windows 10 under Cygwin | 6.12.0 msvc2022_64 kit | `TOOLCHAIN=llvm ABI=msvc` (clang-cl) |
 
-Not yet checked: Qt 5, FreeBSD, NetBSD. On macOS and Debian pkg-config's `host_bins` is empty; `moc`,
+Not yet checked: Qt 5, NetBSD. On macOS and Debian pkg-config's `host_bins` is empty; `moc`,
 `uic` and `rcc` are in its `libexecdir` and `lrelease` in its `bindir`.
