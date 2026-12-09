@@ -1,0 +1,3 @@
+naïve café
+日本語 — Qt resource, UTF-8
+third line, no tabs

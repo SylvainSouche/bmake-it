@@ -1139,6 +1139,12 @@
     "status": "recorded",
     "type": "obs"
   },
+  "generated-header-same-module-ordering-obs": {
+    "active": true,
+    "id": "0f87-6b19-374c-2167",
+    "status": "recorded",
+    "type": "obs"
+  },
   "generated-headers-in-build-tree": {
     "active": true,
     "id": "6f38-6a8a-9a77-b1a2",
@@ -2072,6 +2078,42 @@
   "impl-prog-only-framework-ld-warning-fix": {
     "active": true,
     "id": "0f87-6abe-3f50-b644",
+    "status": "verified",
+    "type": "impl"
+  },
+  "impl-qt-code-generation": {
+    "active": true,
+    "id": "0f87-6b19-389d-0387",
+    "status": "verified",
+    "type": "impl"
+  },
+  "impl-qt-explained-errors": {
+    "active": true,
+    "id": "0f87-6b19-389d-712e",
+    "status": "verified",
+    "type": "impl"
+  },
+  "impl-qt-module-flags-and-tools": {
+    "active": true,
+    "id": "0f87-6b19-389d-9e0a",
+    "status": "verified",
+    "type": "impl"
+  },
+  "impl-qt-test-case-119": {
+    "active": true,
+    "id": "0f87-6b19-5ecd-f007",
+    "status": "verified",
+    "type": "impl"
+  },
+  "impl-qt-translations": {
+    "active": true,
+    "id": "0f87-6b19-5ecd-8601",
+    "status": "verified",
+    "type": "impl"
+  },
+  "impl-qt-windows-kit-prefix": {
+    "active": true,
+    "id": "0f87-6b19-5ecd-8997",
     "status": "verified",
     "type": "impl"
   },
@@ -3479,6 +3521,12 @@
     "status": "recorded",
     "type": "dec"
   },
+  "parallel-clean-build-fails-obs": {
+    "active": true,
+    "id": "0f87-6b19-38cc-2fbe",
+    "status": "recorded",
+    "type": "obs"
+  },
   "pass-values-down-req": {
     "active": true,
     "id": "7854-6ae8-fb43-5b08",
@@ -3749,11 +3797,35 @@
     "status": "superseded",
     "type": "req"
   },
+  "qt-branch-unit-suite-debian-and-windows-refusal-obs": {
+    "active": true,
+    "id": "0f87-6b19-43cd-c7f6",
+    "status": "recorded",
+    "type": "obs"
+  },
+  "qt-capstone-app-translations-cand": {
+    "active": true,
+    "id": "0f87-6b19-342d-7537",
+    "status": "open",
+    "type": "cand"
+  },
+  "qt-debian13-build-and-selftest-obs": {
+    "active": true,
+    "id": "0f87-6b19-41b5-e3e1",
+    "status": "recorded",
+    "type": "obs"
+  },
   "qt-development-without-plumbing-req": {
     "active": true,
     "id": "0f87-6aaa-8c69-4170",
     "status": "confirmed",
     "type": "req"
+  },
+  "qt-macports-tool-and-flag-discovery-obs": {
+    "active": true,
+    "id": "0f87-6b19-342d-9f36",
+    "status": "recorded",
+    "type": "obs"
   },
   "qt-mechanism-original-implementation": {
     "active": true,
@@ -3772,6 +3844,30 @@
     "id": "0f87-6aaa-8c78-60a0",
     "status": "confirmed",
     "type": "req"
+  },
+  "qt-translations-folder-is-a-makefile-variable-dec": {
+    "active": true,
+    "id": "0f87-6b19-6462-9304",
+    "status": "recorded",
+    "type": "dec"
+  },
+  "qt-windows-kits-installed-on-pampam-obs": {
+    "active": true,
+    "id": "0f87-6b19-5536-6a5c",
+    "status": "recorded",
+    "type": "obs"
+  },
+  "qt-windows-official-kits-contents-obs": {
+    "active": true,
+    "id": "0f87-6b19-503c-8df5",
+    "status": "recorded",
+    "type": "obs"
+  },
+  "qtedit-validation-matrix-obs": {
+    "active": true,
+    "id": "0f87-6b19-608d-7c84",
+    "status": "recorded",
+    "type": "obs"
   },
   "rade-inspiration": {
     "active": true,

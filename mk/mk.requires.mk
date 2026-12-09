@@ -163,6 +163,17 @@ _REQ_TOOLS += cmake
 _REQ_TOOLS += meson ninja
 .    endif
 .  endif
+# The Qt tools mk.qt.mk could not find for the sources the module has.
+# @impl 0f87-6b19-389d-712e
+.  for _t in ${_QT_TOOLS_MISSING:U}
+_REQUIRES_MISSING += ${_t}
+_REQUIRES_HOW.${_t} = tool
+.  endfor
+# Windows: the Qt kit folder QT_PREFIX names is missing or is not a Qt kit.
+.  if !empty(_QT_PROBLEM:U)
+_REQUIRES_MISSING += QT_PREFIX
+_REQUIRES_HOW.QT_PREFIX = variable
+.  endif
 _REQ_GRAMMAR != find ${.CURDIR:Q}/src \( -name '*.y' -o -name '*.yy' \) 2>/dev/null | head -1
 _REQ_LEXER   != find ${.CURDIR:Q}/src \( -name '*.l' -o -name '*.ll' \) 2>/dev/null | head -1
 .  if !empty(_REQ_GRAMMAR)

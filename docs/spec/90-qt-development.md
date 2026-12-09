@@ -1,8 +1,17 @@
 # Bmake It — 90: Qt Development
 
 Status: DRAFT, synthesized from confirmed `project-model/req/` objects.
-Not yet implemented — this chapter specs the mechanism; `mk/mk.qt.mk`
-does not exist yet.
+First implementation: `mk/mk.qt.mk`, included by `mk.prog.mk` (a PROG
+module), written 2026-12-09 and checked against `examples/qtedit` on macOS
+(MacPorts Qt 6.12), Debian 13 amd64 (Qt 6.8.2, Debian's own bmake) and Windows
+(the 6.12.0 kits from qt.io: `ABI=mingw`, `TOOLCHAIN=msvc`, `TOOLCHAIN=llvm ABI=msvc`,
+from Cygwin, with `QT_PREFIX=` naming the unpacked kit). Done: `QT_MODULES=`
+flags, `moc`, `uic` and `rcc` generation, translations (`.ts` to
+`*.qm` by `lrelease`, into `QT_TRANSLATIONS_DIR`, default `bin/translations`), tool lookup, explained errors, refusal
+of a cross build and of the Cygwin runtime, test case 119 (builds `qtedit`,
+checks rebuilds, runs its self test headless; skips with a stated reason where
+Qt is missing). Not done: `mk.lib.mk` (a library with `Q_OBJECT`), FreeBSD,
+NetBSD and Qt 5 untested, the four level apps.
 
 ## Scope and stance
 
@@ -96,9 +105,19 @@ further level if ever needed, not designed here.
 
 ## Not yet decided
 
-- Where these four test apps live relative to `examples/`/`tests/` —
-  likely alongside the existing `examples/myworkspace` pattern, not
-  designed here.
+- Where the four level apps live relative to `examples/`/`tests/` —
+  not designed here. A larger capstone app, `examples/qtedit`, already
+  exists (workspace, framework and module, as `examples/myworkspace`
+  does); it goes beyond level 3 with a worker thread, translations,
+  `QtNetwork` (https), `QtPrintSupport` and a headless `--selftest`.
+  Its README lists what a build must do for it.
+- Translations: `.ts` files compiled to `.qm` with `lrelease`, which is a
+  fourth generated artifact the capstone needs and this chapter does not
+  yet describe (discovery, where the `.qm` goes, how the program finds it).
+- Finding the tools: the `host_bins` variable named above is empty in the
+  Qt 6.12.0 `.pc` files of MacPorts on macOS; `moc`, `uic` and `rcc` are in
+  `libexecdir` there and `lrelease` in `bindir`. `pkg-config --cflags`
+  and `--libs` did work for the framework-based build.
 - Qt5-vs-Qt6 API differences in the test apps themselves (module names
   changed between major versions for a few modules) — deferred to
   implementation time.

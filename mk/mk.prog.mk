@@ -28,6 +28,10 @@ _LOCAL_MK_PHASE = pre
 .include "${BMK_MKDIR}/mk.resolved.mk"
 .include "${BMK_MKDIR}/mk.constraints.mk"
 .if ${_BMK_BUILD} == "yes"
+# QT_MODULES= (docs/spec/90-qt-development.md): before mk.requires.mk, which
+# then checks the Qt packages like any other REQUIRES= entry.
+# @impl 0f87-6b19-389d-9e0a
+.include "${BMK_MKDIR}/mk.qt.mk"
 .include "${BMK_MKDIR}/mk.requires.mk"
 
 # @impl 0f87-6a98-5ff4-1b42
@@ -85,6 +89,17 @@ OBJS =
 .for _s in ${SRCS}
 OBJS += ${OBJDIR}/${_s:R}.o
 .endfor
+# mk.qt.mk: moc_*.o and qrc_*.o join the link; every object waits for the
+# generated ui_*.h headers, which on a first build no .d file records yet.
+# A plain prerequisite: bmake has no order-only form (| is read as a file
+# name), so editing a .ui file recompiles the whole module, which is rare.
+# @impl 0f87-6b19-389d-0387
+.if defined(_QT_OBJS)
+.  if !empty(_QT_UI_HDRS)
+${OBJS}: ${_QT_UI_HDRS}
+.  endif
+OBJS += ${_QT_OBJS}
+.endif
 
 _create_dirs:
 	@mkdir -p ${_OBJDIR:Q} ${.CURDIR:Q}/${BINDIR_LOCAL}
@@ -129,7 +144,7 @@ ${OBJDIR}/${_s:R}.o: ${OBJDIR}/${_s:R}.c ${_INPUTS_HASH_FILE}
 .  endif
 .endfor
 
-all: _check_inputs_hash _create_dirs _create_prereq_links ${_BINOUT}
+all: _check_inputs_hash _create_dirs _create_prereq_links ${_BINOUT} ${_QT_QMS:U}
 	@:
 
 # @impl 0f87-6a98-8b7f-9215

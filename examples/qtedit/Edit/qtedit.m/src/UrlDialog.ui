@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>UrlDialog</class>
+ <widget class="QDialog" name="UrlDialog">
+  <property name="windowTitle">
+   <string>Open from address</string>
+  </property>
+  <layout class="QVBoxLayout" name="verticalLayout">
+   <item>
+    <widget class="QLabel" name="prompt">
+     <property name="text">
+      <string>Address (http or https):</string>
+     </property>
+     <property name="buddy">
+      <cstring>urlEdit</cstring>
+     </property>
+    </widget>
+   </item>
+   <item>
+    <widget class="QLineEdit" name="urlEdit">
+     <property name="minimumWidth">
+      <number>360</number>
+     </property>
+     <property name="placeholderText">
+      <string>https://example.org/notes.txt</string>
+     </property>
+    </widget>
+   </item>
+   <item>
+    <widget class="QDialogButtonBox" name="buttonBox">
+     <property name="standardButtons">
+      <set>QDialogButtonBox::Cancel|QDialogButtonBox::Open</set>
+     </property>
+    </widget>
+   </item>
+  </layout>
+ </widget>
+ <resources/>
+ <connections>
+  <connection>
+   <sender>buttonBox</sender>
+   <signal>accepted()</signal>
+   <receiver>UrlDialog</receiver>
+   <slot>accept()</slot>
+  </connection>
+  <connection>
+   <sender>buttonBox</sender>
+   <signal>rejected()</signal>
+   <receiver>UrlDialog</receiver>
+   <slot>reject()</slot>
+  </connection>
+ </connections>
+</ui>
