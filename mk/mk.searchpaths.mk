@@ -89,8 +89,12 @@ CXXFLAGS += ${_INCFLAG.${_p}}${_PREREQ_DEP.${_p}:${_BMK_DEC}:Q}/include
 CFLAGS   += ${_INCFLAG.${_p}}${_PREREQ_DEP.${_p}:${_BMK_DEC}:Q}/${BUILD_ROOT}/include
 CXXFLAGS += ${_INCFLAG.${_p}}${_PREREQ_DEP.${_p}:${_BMK_DEC}:Q}/${BUILD_ROOT}/include
 .      endif
+# prereqs-several-frameworks-lib-dir-last-only-obs: LDFLAGS is read after the
+# loop, so the line names its framework through the loop's own ${_p}, as the -I
+# lines above do; _pb and _pn would hold the last framework's names by then.
+# @impl 0f87-6b19-ab3a-33b2
 .      if exists(${_pb}/${_pn}/${BUILD_ROOT}/lib)
-LDFLAGS  += -L${_pb:Q}/${_pn:Q}/${BUILD_ROOT}/lib
+LDFLAGS  += -L${_PREREQ_BASE.${_p}:${_BMK_DEC}:Q}/${_p:${_BMK_DEC}:Q}/${BUILD_ROOT}/lib
 .      endif
 .    endif
 .  endfor
