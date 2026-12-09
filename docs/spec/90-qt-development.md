@@ -8,10 +8,13 @@ module), written 2026-12-09 and checked against `examples/qtedit` on macOS
 from Cygwin, with `QT_PREFIX=` naming the unpacked kit). Done: `QT_MODULES=`
 flags, `moc`, `uic` and `rcc` generation, translations (`.ts` to
 `*.qm` by `lrelease`, into `QT_TRANSLATIONS_DIR`, default `bin/translations`), tool lookup, explained errors, refusal
-of a cross build and of the Cygwin runtime, test case 119 (builds `qtedit`,
+of a cross build, of the Cygwin runtime and of `TOOLCHAIN=gcc` on FreeBSD, test case 119 (builds `qtedit`,
 checks rebuilds, runs its self test headless; skips with a stated reason where
-Qt is missing). Not done: `mk.lib.mk` (a library with `Q_OBJECT`), FreeBSD,
-NetBSD and Qt 5 untested, the four level apps.
+Qt is missing). FreeBSD 15.1 (Qt 6 from ports) passes with `TOOLCHAIN=llvm`; with
+`TOOLCHAIN=gcc` it is refused before the build, because FreeBSD's Qt is built
+with clang against libc++ and gcc's libstdc++ cannot link it. Not done:
+`mk.lib.mk` (a library with `Q_OBJECT`), NetBSD and Qt 5 untested, the four
+level apps.
 
 ## Scope and stance
 

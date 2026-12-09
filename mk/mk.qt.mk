@@ -57,6 +57,11 @@ LINK_CXX ?= yes
 .      error "QT_MODULES=${QT_MODULES}: building a Qt program for ${TARGET}-${TARGET_ARCH} from this host is not supported yet (moc, uic and rcc are host tools while the Qt libraries belong to the target, and no sysroot recipe for that exists). Build natively on ${TARGET}-${TARGET_ARCH}, or leave QT_MODULES= empty for this target"
 .    endif
 
+# @impl 0f87-6b19-d978-02c0
+.    if ${_BMK_HOST_OS:Uunknown} == "freebsd" && ${TOOLCHAIN:Uunknown} == "gcc"
+.      error "QT_MODULES=${QT_MODULES}: a Qt program cannot be built with TOOLCHAIN=gcc on FreeBSD: FreeBSD's Qt packages are built with clang against libc++, and gcc's libstdc++ cannot link them (undefined references to std::chrono types). Build with TOOLCHAIN=llvm, the default."
+.    endif
+
 .    if ${_QT_WIN} == "yes"
 # @impl 0f87-6b19-5ecd-8997
 .      if ${_WIN_ABI:Uunknown} == "cygwin"
