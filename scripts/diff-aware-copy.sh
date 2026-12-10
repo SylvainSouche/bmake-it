@@ -50,7 +50,12 @@ find "$SRC" \( -type f -o -type l \) | while IFS= read -r f; do
         fi
     fi
     mkdir -p "$(dirname "$dest")"
-    cp -a "$f" "$dest"
+    # A new file, renamed over the old one (copy-up-overwrites-binary-in-place-obs):
+    # cp onto it would keep its inode, and macOS kills a rebuilt program that was
+    # run before; a program or library in use would be rewritten under it.
+    # @impl 0f87-6b1a-9ff1-7307
+    tmp="$(dirname "$dest")/.copy-up.$$.$(basename "$dest")"
+    cp -a "$f" "$tmp" && mv -f "$tmp" "$dest" || { rm -f "$tmp"; exit 1; }
     printf '%s\t%s\n' "$rel" "$PRODUCER" >> "$NEW"
 done
 

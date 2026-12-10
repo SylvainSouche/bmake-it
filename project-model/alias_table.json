@@ -407,6 +407,12 @@
     "status": "confirmed",
     "type": "req"
   },
+  "copy-up-overwrites-binary-in-place-obs": {
+    "active": true,
+    "id": "0f87-6b1a-9ff1-ddeb",
+    "status": "recorded",
+    "type": "obs"
+  },
   "cross-compile-check-scoped-to-actual-builds-req": {
     "active": true,
     "id": "0f87-6a98-5dca-b115",
@@ -1589,6 +1595,12 @@
     "status": "asserted",
     "type": "impl"
   },
+  "impl-copy-up-new-inode": {
+    "active": true,
+    "id": "0f87-6b1a-9ff1-7307",
+    "status": "asserted",
+    "type": "impl"
+  },
   "impl-cross-compile-check-scoped": {
     "active": true,
     "id": "0f87-6a98-5de3-5c78",
@@ -1665,6 +1677,12 @@
     "active": false,
     "id": "0f87-6abe-3f50-0560",
     "status": "superseded",
+    "type": "impl"
+  },
+  "impl-equals-paths-dependency-lines": {
+    "active": true,
+    "id": "0f87-6b1a-9850-4413",
+    "status": "asserted",
     "type": "impl"
   },
   "impl-excluded-dependency-error": {

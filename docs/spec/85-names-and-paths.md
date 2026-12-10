@@ -193,17 +193,28 @@ PARENT_WS = /home/me/My\ Projects/core
 
 `make add-prereq FW=<name>` and `add-parent WS=<path>` write that form.
 
-**3. Dependency lines: no path in one carries a space or a parenthesis.**
+**3. Dependency lines: no path in one carries a space, a parenthesis or `=`.**
 Make cannot name a file with a space in its path in a dependency line (a quote or
 a backslash is read as part of the word), and reads `d(1)/x.h` as the member `1`
 of an archive `d`. So the paths a rule or a compiler's dependency file names are
 relative to the module directory — bmake always runs there — and no part of the
 workspace's path is in them: `-I../include`, `-Iinclude`, `../build/<key>/lib`.
 A prerequisite framework (named in `PREREQS=`) is the one thing outside the
-module that a header or a library comes from; one whose name or place has a space
-or a parenthesis in it is reached through a link in the module's own build
+module that a header or a library comes from; one whose name or place has a space,
+a parenthesis or `=` in it is reached through a link in the module's own build
 directory, `build/<key>/prereqs/<encoded name>`, made when the module is built.
 Ampersand, apostrophe and hash can be written in a dependency line, and are.
+
+`=` fails silently, and only with a newer bmake: 20260406 (MacPorts) reads a
+source word holding `=` as a target-local assignment and drops it and every source
+after it on the line; Debian's 20200710 keeps them. Nothing failed, but the
+build went stale: a changed library did not relink the program, a touched header
+did not recompile it. Besides the link above, the mk files' own `include/`
+(for `bmk_export.h`) is passed with `-isystem` when their directory's path holds
+`=`, so the compiler leaves it out of the `.d` files; the MSVC wrapper, which is
+given real paths (cl.exe cannot follow a Cygwin link), writes a header with `=` in
+its path through the prereqs link, as it does one with a space. Case 124 changes a library
+and touches headers in such trees and checks that the program is rebuilt.
 
 Two more places where bmake gets in the way, found by the case:
 

@@ -62,8 +62,13 @@ _PREREQ_DEP.${_p} = ${_pws}/${_p}
 .        endif
 .      endfor
 .    endif
-# a name or a place make cannot write in a dependency line: reach it through a link
-.    if defined(_PREREQ_DEP.${_p}) && (!empty(_PREREQ_DEP.${_p}:M*%2[089]*) || !empty(_p:M*%2[089]*))
+# a name or a place make cannot write in a dependency line: reach it through a link.
+# A space or a parenthesis splits the word; an "=" makes a newer bmake read the word
+# as a target-local assignment and drop it and every source after it on the line
+# (bmake-equals-source-ends-dependency-line-obs), so a library there was no
+# prerequisite and a changed library did not relink.
+# @impl 0f87-6b1a-9850-4413
+.    if defined(_PREREQ_DEP.${_p}) && (!empty(_PREREQ_DEP.${_p}:M*%2[089]*) || !empty(_p:M*%2[089]*) || !empty(_PREREQ_DEP.${_p}:M*%3D*) || !empty(_p:M*%3D*))
 _PREREQ_DEP.${_p} = ${BUILD_ROOT}/prereqs/${_p:${_BMK_ENCW}}
 _PREREQ_LINKED += ${_p}
 .    endif

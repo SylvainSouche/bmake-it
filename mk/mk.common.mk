@@ -254,8 +254,19 @@ _INST_RPATH_LIB  = -Wl,-z,origin -Wl,-rpath,\$$ORIGIN
 # 2026-10-29). Fixed to its value now, it keeps what the system and the
 # module gave it and gets each addition once.
 CXXFLAGS := ${CXXFLAGS:U}
-CFLAGS   += -I${BMK_MKDIR:Q}/../include
-CXXFLAGS += -I${BMK_MKDIR:Q}/../include
+# Where the mk files' directory holds an "=", it is a system directory: the
+# compiler then leaves bmk_export.h out of the .d files it writes, so the
+# absolute path never reaches a dependency line, where a newer bmake would read
+# the word as a target-local assignment and drop every source after it on the
+# line (bmake-equals-source-ends-dependency-line-obs).
+# @impl 0f87-6b1a-9850-4413
+.if !empty(BMK_MKDIR:M*=*)
+_BMK_INC = -isystem ${BMK_MKDIR:Q}/../include
+.else
+_BMK_INC = -I${BMK_MKDIR:Q}/../include
+.endif
+CFLAGS   += ${_BMK_INC}
+CXXFLAGS += ${_BMK_INC}
 
 # ---------------------------------------------------------------------------
 # Host tool-search prefixes (REQ-toolchain-mk-must-set-explicit-cc-paths-req-v5)

@@ -95,11 +95,14 @@ add_libpath() {
 # cl.exe cannot follow a Cygwin link, so it is given and reports a prerequisite
 # framework's real path. Where that has what a dependency line cannot hold, name
 # it through the link the module has for it (build/<key>/prereqs/, mk.searchpaths.mk).
+# "=" too: a newer bmake drops it and the rest of the line
+# (bmake-equals-source-ends-dependency-line-obs).
+# @impl 0f87-6b1a-9850-4413
 through_prereq_links() {
     _pd=${depfile%%/obj/*}/prereqs
     while IFS= read -r _h; do
         case $_h in
-            *[\(\)\ ]*)
+            *[\(\)\ =]*)
                 for _l in "$_pd"/*; do
                     [ -L "$_l" ] || continue
                     _t=$(realpath --relative-to=. "$_l")
