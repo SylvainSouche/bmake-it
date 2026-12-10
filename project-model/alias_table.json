@@ -1598,7 +1598,7 @@
   "impl-copy-up-new-inode": {
     "active": true,
     "id": "0f87-6b1a-9ff1-7307",
-    "status": "asserted",
+    "status": "verified",
     "type": "impl"
   },
   "impl-cross-compile-check-scoped": {
@@ -1682,7 +1682,7 @@
   "impl-equals-paths-dependency-lines": {
     "active": true,
     "id": "0f87-6b1a-9850-4413",
-    "status": "asserted",
+    "status": "verified",
     "type": "impl"
   },
   "impl-excluded-dependency-error": {
@@ -2222,7 +2222,7 @@
   "impl-relocatable-install": {
     "active": true,
     "id": "0f87-6b1a-8ca1-0e3b",
-    "status": "asserted",
+    "status": "verified",
     "type": "impl"
   },
   "impl-repeated-messages-fix": {
