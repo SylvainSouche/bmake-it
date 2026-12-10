@@ -2,7 +2,7 @@
 
 Status: DRAFT, synthesized from confirmed `project-model/req/` objects.
 First implementation: `mk/mk.qt.mk`, included by `mk.prog.mk` (a PROG
-module), written 2026-12-09 and checked against `examples/qtedit` on macOS
+module) and, from 2026-12-10, by `mk.lib.mk` (a LIB module); written 2026-12-09 and checked against `examples/qtedit` on macOS
 (MacPorts Qt 6.12), Debian 13 amd64 (Qt 6.8.2, Debian's own bmake) and Windows
 (the 6.12.0 kits from qt.io: `ABI=mingw`, `TOOLCHAIN=msvc`, `TOOLCHAIN=llvm ABI=msvc`,
 from Cygwin, with `QT_PREFIX=` naming the unpacked kit). Done: `QT_MODULES=`
@@ -12,9 +12,9 @@ of a cross build, of the Cygwin runtime and of `TOOLCHAIN=gcc` on FreeBSD, test 
 checks rebuilds, runs its self test headless; skips with a stated reason where
 Qt is missing). FreeBSD 15.1 (Qt 6 from ports) passes with `TOOLCHAIN=llvm`; with
 `TOOLCHAIN=gcc` it is refused before the build, because FreeBSD's Qt is built
-with clang against libc++ and gcc's libstdc++ cannot link it. Not done:
-`mk.lib.mk` (a library with `Q_OBJECT`), NetBSD and Qt 5 untested, the four
-level apps.
+with clang against libc++ and gcc's libstdc++ cannot link it. Libraries
+(test case 122): see "Qt in a library module" below. Not done: NetBSD and Qt 5
+untested, the four level apps.
 
 ## Scope and stance
 
@@ -66,6 +66,32 @@ existing `MOC ?=`-style override pattern already used for `YACC`/`LEX`.
 | `.ui` files | file extension, auto-discovered from `src/` | Identical: same auto-discovery loop as `.y`/`.l` |
 | `.qrc` files | file extension, auto-discovered from `src/` | Identical |
 | MOC input | **file content** — any `include/*.h` containing `Q_OBJECT`, `Q_GADGET`, or `Q_NAMESPACE` | New: no `.y`/`.l` precedent is content-triggered. No declared macro (`MOC_HEADERS=` or similar) — auto-discovered by scanning, matching this project's general preference for auto-discovery over explicit listing (`REQ-modules-and-frameworks-auto-discovered-req`) |
+
+## Qt in a library module
+
+A `LIB=` module takes `QT_MODULES=` exactly as a program does (`mk.lib.mk`
+includes `mk.qt.mk`): Qt's flags, `moc`, `uic`, `rcc` and translations, the same
+tool lookup and the same refusals, and its objects are position independent
+like the rest of the library. Three things differ.
+
+- **Public headers.** A library's public headers live in the framework
+  (`fw/include/`, or `fw/local/include/` for the framework's own modules), not in
+  the module. The library runs `moc` on a header there that contains `Q_OBJECT`,
+  `Q_GADGET` or `Q_NAMESPACE` and has the base name of one of the module's
+  sources (`Counter.h` for `src/Counter.cpp`), as well as on the module's own
+  `include/*.h`. A header several sources implement is named in
+  `QT_MOC_HEADERS=` (relative to those folders).
+- **Link flags travel.** The Qt libraries a library was built with are written to
+  its `lib<name>.linkdeps` like OpenMP's, so a program or library that lists it in
+  `LIBS=` links Qt without a `QT_MODULES=` of its own. It declares `QT_MODULES=`
+  only to compile against Qt's headers, which a library whose public headers
+  include Qt's imposes on its consumers.
+- **Run time.** A shared library built against Qt needs Qt where the program that
+  loads it finds it; on Windows that is `PATH`, as for a program.
+
+Paths: the Qt rules use paths relative to the module, as the rest of the build
+does, so a directory name with a space or punctuation works for programs and
+libraries alike (case 122 builds both in `sp dir (1) & co's #x`).
 
 MOC's content-based trigger is the one genuinely new discovery mechanism
 here — everything else reuses the extension-based `SRCS` auto-discovery

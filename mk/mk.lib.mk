@@ -39,6 +39,11 @@ _LOCAL_MK_PHASE = pre
 .include "${BMK_MKDIR}/mk.resolved.mk"
 .include "${BMK_MKDIR}/mk.constraints.mk"
 .if ${_BMK_BUILD} == "yes"
+# QT_MODULES= (docs/spec/90-qt-development.md), as in mk.prog.mk: before
+# mk.requires.mk, which checks the Qt packages like any other REQUIRES= entry.
+# @impl 0f87-6b19-e122-2aea
+_QT_IN_LIB = yes
+.include "${BMK_MKDIR}/mk.qt.mk"
 .include "${BMK_MKDIR}/mk.requires.mk"
 
 # @impl 0f87-6a98-5ff4-1b42
@@ -705,6 +710,17 @@ OBJS =
 .for _s in ${SRCS}
 OBJS += ${OBJDIR}/${_s:R}.o
 .endfor
+# mk.qt.mk: moc_*.o and qrc_*.o join the library; every object waits for the
+# generated ui_*.h headers. The objects are position independent like the rest
+# (_QT_PIC, read by the compile rule in mk.qt.mk).
+# @impl 0f87-6b19-e122-2aea
+_QT_PIC = -fPIC
+.if defined(_QT_OBJS)
+.  if !empty(_QT_UI_HDRS)
+${OBJS}: ${_QT_UI_HDRS}
+.  endif
+OBJS += ${_QT_OBJS}
+.endif
 
 _create_dirs:
 	@mkdir -p ${_OBJDIR:Q} ${_LIBOUT_DIR:Q} ${.CURDIR:Q}/${INCDIR_LOCAL}
@@ -845,6 +861,16 @@ _OWN_LINKDEPS += ${_LINKDEPS.${_l}}
 # right transitive set.
 # @impl 0f87-6ac1-0a1e-0831
 _OWN_LINKDEPS += ${_OPENMP_LDFLAGS}
+# A library built with QT_MODULES= records the Qt libraries it needs, for the
+# same reason: a static library carries no dependency information of its own, and
+# a module that links it would otherwise stop at undefined Qt symbols.
+# @impl 0f87-6b19-e122-2aea
+_OWN_LINKDEPS += ${_QT_LIBS:U}
+.endif
+
+# Translations (.ts to .qm), as for a program: made by `all`.
+.if defined(_QT_QMS) && !empty(_QT_QMS)
+all: ${_QT_QMS}
 .endif
 
 # repeated-messages-fix-req: "built ..." is printed by the recipe that

@@ -118,6 +118,28 @@ by default next to the program, where a Qt program looks for it.
 A language is a file: nothing is listed anywhere.
 .El
 .Pp
+A library module
+.Pq Xr mk.lib.mk 5
+uses this file too.
+Its public headers are in the framework
+.Pa ( ../include ) ,
+so it also runs
+.Nm moc
+on a header there that contains one of those macros and has the base name of one
+of its sources
+.Pq Pa Counter.h No for Pa src/Counter.cpp ,
+and on those named in
+.Va QT_MOC_HEADERS
+(relative to
+.Pa ../include
+and
+.Pa ../local/include ) .
+The Qt libraries it needs are written to its
+.Pa .linkdeps ,
+so a module that links it needs no
+.Va QT_MODULES
+of its own unless it includes Qt headers.
+.Pp
 The generated headers are prerequisites of every object, and the obj directory
 is on the include path.
 Two files of different directories with the same base name give the same output name.
@@ -156,10 +178,10 @@ bmake) and Windows (the 6.12.0 kits from qt.io, with
 .Ql ABI=mingw ,
 .Ql TOOLCHAIN=msvc
 and
-.Ql TOOLCHAIN=llvm ABI=msvc ) .
-Not tried: Qt 5, FreeBSD, NetBSD.
-.Xr mk.lib.mk 5
-does not include this file yet, and
+.Ql TOOLCHAIN=llvm ABI=msvc ) ,
+and on FreeBSD 15.1 (Qt 6 from ports, with the default
+.Cm TOOLCHAIN=llvm ) .
+Not tried: Qt 5, NetBSD.
 .Nm lupdate
 is not run by a build.
 On Windows a program finds Qt's DLLs through
