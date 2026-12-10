@@ -246,6 +246,8 @@ ${_o}: ${_o:R}.cpp ${_INPUTS_HASH_FILE}
 _QT_TRDIR = ${QT_TRANSLATIONS_DIR}
 .      else
 _QT_TRDIR = ${BUILD_ROOT}/${QT_TRANSLATIONS_DIR}
+# relative: it mirrors the install prefix, so install puts the .qm files there too
+_QT_TR_INSTALL = yes
 .      endif
 _QT_QMS =
 .      for _t in ${_QT_TS}

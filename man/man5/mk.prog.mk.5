@@ -69,6 +69,12 @@ This is the default.
 A library rebuilt elsewhere causes a relink, as does a change of flags.
 .It Cm copy-up
 Build, then copy the program to the framework.
+.It Cm install
+Install the program, relinked with a run path relative to itself
+.Pf ( Li $ORIGIN/../lib ,
+.Li @executable_path/../lib ;
+on Windows as built), and its translations.
+It does not build.
 .It Cm test
 See
 .Xr mk.test.mk 5 .

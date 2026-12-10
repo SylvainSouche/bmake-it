@@ -228,6 +228,22 @@ LIBDIR_LOCAL = ${BUILD_ROOT}/lib
 INCDIR_LOCAL = ${BUILD_ROOT}/include
 SHAREDIR_LOCAL = ${BUILD_ROOT}/share
 
+# install (install-relinks-relative-runpaths-req): where it puts things, where a
+# module relinks what it installs, and the run paths an installed binary gets --
+# relative to the binary itself, so the installed tree works wherever it is put
+# and once the build tree is gone. Windows has no run path (its DLLs go next to
+# the programs). -z origin marks the binary for loaders that want it told.
+# @impl 0f87-6b1a-8ca1-0e3b
+_INST_DEST  = ${DESTDIR}${PREFIX:U/usr/local}
+_INST_STAGE = ${BUILD_ROOT}/inst
+.if ${TARGET} == "macos"
+_INST_RPATH_PROG = -Wl,-rpath,@executable_path/../lib
+_INST_RPATH_LIB  = -Wl,-rpath,@loader_path
+.else
+_INST_RPATH_PROG = -Wl,-z,origin -Wl,-rpath,\$$ORIGIN/../lib
+_INST_RPATH_LIB  = -Wl,-z,origin -Wl,-rpath,\$$ORIGIN
+.endif
+
 # bmk_export.h (portable dllexport/dllimport macro, REQ-msvc-shared-lib-export-req)
 # lives alongside mk/ in the project root -- put it on every module's
 # include path unconditionally, not just when TARGET=win, since it's a

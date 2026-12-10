@@ -353,18 +353,23 @@ add-parent:
 	@echo "Appended ${WS} to PARENT_WS"
 
 # @impl 0f87-6a98-7755-574e
+# install (install-target-exists-req, install-relinks-relative-runpaths-req): every
+# framework of this workspace, in build order, into DESTDIR+PREFIX (the frameworks
+# of a PARENT_WS workspace are that workspace's to install). Does not build first.
+# @impl 0f87-6b1a-8ca1-0e3b
 install:
-	@echo "install: use DESTDIR= and PREFIX= (PREFIX is project-level)"
-	@# Requires pre-built target
-	@if [ ! -d ${BUILD_ROOT} ]; then \
-		echo "error: ${BUILD_ROOT} does not exist — build first" >&2; exit 1; \
-	fi
-	@DEST=${DESTDIR:Q}${PREFIX:U/usr/local:Q}; \
-	mkdir -p "$$DEST/bin" "$$DEST/lib" "$$DEST/share"; \
-	cp -a ${BINDIR_LOCAL}/. "$$DEST/bin/" 2>/dev/null || true; \
-	cp -a ${LIBDIR_LOCAL}/. "$$DEST/lib/" 2>/dev/null || true; \
-	cp -a ${SHAREDIR_LOCAL}/. "$$DEST/share/" 2>/dev/null || true; \
-	echo "===> installed to $$DEST"
+	@[ -d ${.CURDIR:Q}/${BUILD_ROOT} ] || { echo "error: nothing to install: ${BUILD_ROOT} does not exist -- build first (install does not build)" >&2; exit 1; }
+	@: > ${.CURDIR:Q}/${BUILD_ROOT}/.install-headers
+.for _f in ${SUBDIR_FRAMEWORKS}
+	@${MAKE} -C ${_f:${_BMK_DEC}:Q} install \
+		TARGET=${TARGET} TARGET_ARCH=${TARGET_ARCH} TOOLCHAIN=${TOOLCHAIN} \
+		BMK_MKDIR=${BMK_MKDIR:Q} PARENT_WS="${PARENT_WS}" \
+		DESTDIR=${DESTDIR:Q} PREFIX=${PREFIX:U/usr/local:Q} INSTALL_DEV=${INSTALL_DEV:Uno} \
+		_BMK_INST_RECORD=${.CURDIR:Q}/${BUILD_ROOT}/.install-headers \
+		|| { rm -f ${.CURDIR:Q}/${BUILD_ROOT}/.install-headers; exit 1; }
+.endfor
+	@rm -f ${.CURDIR:Q}/${BUILD_ROOT}/.install-headers
+	@echo "===> installed to "${_INST_DEST:Q}
 
 # run: convenience target — defined in mk.common.mk (shared across all
 # roles) so it also works from a framework/module directory, not just here.

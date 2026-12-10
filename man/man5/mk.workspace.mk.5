@@ -60,6 +60,13 @@ With
 .Va PREFIX
 defaults to
 .Pa /usr/local .
+.It Va INSTALL_DEV
+With
+.Cm install ,
+.Cm yes
+also installs the development files: public headers into
+.Pa include ,
+static and import libraries, and the unversioned library link names.
 .El
 .Pp
 .Va REPORT , FAIL_FAST , RUN_ID , SANITIZE
@@ -89,12 +96,18 @@ With
 .Va TARGET=all ,
 every key's.
 .It Cm install
-Copy the built
-.Pa bin , lib
-and
+Install every framework's programs, shared libraries, translations and
 .Pa share
 into
 .Va DESTDIR Ns Va PREFIX .
+Programs and shared libraries are relinked with run paths relative to themselves
+.Pf ( Li $ORIGIN ,
+.Li @executable_path ,
+.Li @loader_path ) ,
+so the installed tree can be moved; on Windows the DLLs go into
+.Pa bin ,
+next to the programs.
+Build-internal files are never installed.
 It does not build first.
 .It Cm add-parent
 Append

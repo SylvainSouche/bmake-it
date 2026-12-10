@@ -165,10 +165,11 @@ and `/usr/<triple>/bin`, whichever exist. `run` invoked from a framework
 or module directory keeps `ABI=` when it re-executes at the workspace
 root.
 
-**Not yet handled:** `bmake install` and packaging do not include these
-runtime DLLs, so an installed or packaged mingw program needs the
-toolchain on `PATH` (`OBS-install-packaging-runtime-distributables-obs`,
-open, deferred).
+**Not yet handled:** `bmake install` puts the workspace's own DLLs next to
+the programs but not these runtime DLLs: an installed mingw program needs
+the toolchain on `PATH`. `bmake bundle` (decided, not implemented) adds them
+(`OBS-install-packaging-runtime-distributables-obs`,
+`95-installation-and-packaging.md`).
 
 Phase-1 concrete keys: `macos-arm64`, `macos-arm64-gcc`, `freebsd-amd64`,
 `freebsd-amd64-gcc`. Architecture labels use each platform's native name

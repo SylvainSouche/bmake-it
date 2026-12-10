@@ -176,6 +176,17 @@ Build or stage into
 This is the default.
 .It Cm copy-up
 Build, then copy the library to the framework.
+.It Cm install
+Install the shared library, relinked with a run path relative to itself
+.Pf ( Li $ORIGIN ,
+.Li @loader_path ;
+on Windows the DLL, into
+.Pa bin ) ,
+and its translations; with
+.Va INSTALL_DEV=yes ,
+also the static or import library and the unversioned link name.
+An imported library is not installed.
+It does not build.
 .It Cm test
 See
 .Xr mk.test.mk 5 .

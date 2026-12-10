@@ -137,6 +137,12 @@
     "status": "confirmed",
     "type": "req"
   },
+  "bmake-equals-source-ends-dependency-line-obs": {
+    "active": true,
+    "id": "0f87-6b1a-9112-efe2",
+    "status": "recorded",
+    "type": "obs"
+  },
   "bmake-test-runs-on-the-host-only-obs": {
     "active": true,
     "id": "0f87-6adc-9a3a-95de",
@@ -218,6 +224,12 @@
   "build-workspace-aggregation-req-v2": {
     "active": true,
     "id": "0f87-6aaa-6a5e-378f",
+    "status": "confirmed",
+    "type": "req"
+  },
+  "bundle-target-adds-third-party-runtime-req": {
+    "active": true,
+    "id": "0f87-6b1a-8c16-1ee1",
     "status": "confirmed",
     "type": "req"
   },
@@ -2189,6 +2201,12 @@
     "status": "verified",
     "type": "impl"
   },
+  "impl-relocatable-install": {
+    "active": true,
+    "id": "0f87-6b1a-8ca1-0e3b",
+    "status": "asserted",
+    "type": "impl"
+  },
   "impl-repeated-messages-fix": {
     "active": true,
     "id": "0f87-6abf-aeba-e6a2",
@@ -2549,6 +2567,12 @@
     "status": "recorded",
     "type": "obs"
   },
+  "install-relinks-relative-runpaths-req": {
+    "active": true,
+    "id": "0f87-6b1a-8c16-5baa",
+    "status": "confirmed",
+    "type": "req"
+  },
   "install-requires-prebuilt-target": {
     "active": true,
     "id": "6f38-6a8c-0d67-5fcc",
@@ -2567,6 +2591,12 @@
     "status": "confirmed",
     "type": "req"
   },
+  "install-runtime-default-dev-on-request-req": {
+    "active": true,
+    "id": "0f87-6b1a-8c16-5afc",
+    "status": "confirmed",
+    "type": "req"
+  },
   "install-target-exists": {
     "active": true,
     "id": "6f38-6a8b-df45-91dc",
@@ -2578,6 +2608,18 @@
     "id": "6f38-6a8b-df45-59b4",
     "status": "confirmed",
     "type": "req"
+  },
+  "install-windows-dlls-beside-programs-req": {
+    "active": true,
+    "id": "0f87-6b1a-8c16-625a",
+    "status": "confirmed",
+    "type": "req"
+  },
+  "installed-programs-carry-build-tree-rpath-obs": {
+    "active": true,
+    "id": "0f87-6b1a-83b0-ea85",
+    "status": "recorded",
+    "type": "obs"
   },
   "integration-manager-ci-cycle": {
     "active": true,
@@ -3533,6 +3575,12 @@
     "status": "confirmed",
     "type": "req"
   },
+  "packages-ad-hoc-signed-for-now-dec": {
+    "active": true,
+    "id": "0f87-6b1a-884c-4eaa",
+    "status": "recorded",
+    "type": "dec"
+  },
   "packaging-invokes-install-into-distrib": {
     "active": true,
     "id": "6f38-6a8c-1a1d-da5d",
@@ -3574,6 +3622,24 @@
     "id": "6f38-6a89-baec-6c41",
     "status": "recorded",
     "type": "dec"
+  },
+  "packaging-serves-end-users-and-systems-dec": {
+    "active": true,
+    "id": "0f87-6b1a-852d-febf",
+    "status": "recorded",
+    "type": "dec"
+  },
+  "packaging-tools-on-hand-obs": {
+    "active": true,
+    "id": "0f87-6b1a-83b0-bfe8",
+    "status": "recorded",
+    "type": "obs"
+  },
+  "packaging-unsigned-for-now-obs": {
+    "active": true,
+    "id": "0f87-6b1a-852d-4815",
+    "status": "recorded",
+    "type": "obs"
   },
   "parallel-clean-build-fails-obs": {
     "active": true,
@@ -3976,6 +4042,18 @@
     "id": "0f87-6aba-a2fc-5073",
     "status": "confirmed",
     "type": "req"
+  },
+  "relocatable-install-cand": {
+    "active": true,
+    "id": "0f87-6b1a-8963-25a2",
+    "status": "accepted",
+    "type": "cand"
+  },
+  "relocatable-install-dec": {
+    "active": true,
+    "id": "0f87-6b1a-8c16-5229",
+    "status": "recorded",
+    "type": "dec"
   },
   "repeated-messages-fix-req": {
     "active": true,
@@ -4973,6 +5051,18 @@
     "status": "superseded",
     "type": "req"
   },
+  "windows-installers-all-open-source-dec": {
+    "active": false,
+    "id": "0f87-6b1a-852d-d09d",
+    "status": "superseded",
+    "type": "dec"
+  },
+  "windows-installers-inno-nsis-msix-dec": {
+    "active": true,
+    "id": "0f87-6b1a-87c3-77aa",
+    "status": "recorded",
+    "type": "dec"
+  },
   "windows-runtime-suite-fixes-dec": {
     "active": true,
     "id": "7854-6adf-d510-b786",
@@ -5013,6 +5103,12 @@
     "active": false,
     "id": "6f38-6a89-b810-8ff2",
     "status": "superseded",
+    "type": "dec"
+  },
+  "wix-deferred-dec": {
+    "active": true,
+    "id": "0f87-6b1a-87c3-b7ae",
+    "status": "recorded",
     "type": "dec"
   },
   "working-and-deployed-config-dec": {

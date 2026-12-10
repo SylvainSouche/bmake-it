@@ -1491,7 +1491,29 @@ _stage_fetch_headers:
 
 # @impl 0f87-6a98-8b7f-9215
 # @impl 7854-6ad0-fb85-c2c6 (any of _LIB_FILE_FORMS, lib<n>.dll.a included)
-${LIBDIR_LOCAL}/${SHLIB_NAME}: ${OBJS} ${_LIBS_FILES} ${_DELAYLOAD_FILES}
+# _BMK_LINK_SHLIB first: see mk.prog.mk (a source word with "=" ends the line).
+${LIBDIR_LOCAL}/${SHLIB_NAME}: _BMK_LINK_SHLIB ${OBJS} ${_LIBS_FILES} ${_DELAYLOAD_FILES}
+.if ${_DELAYLOAD_KIND} == "gnu"
+	@if command -v ${_MINGW_TRIPLE}-dlltool >/dev/null 2>&1; then \
+		${_MINGW_TRIPLE}-dlltool -d ${_OBJDIR:Q}/${LIB}.def -D ${SHLIB_NAME} -y ${_LIBOUT_DIR:Q}/lib${LIB}.delay.a; \
+	fi
+.endif
+	@echo "===> built shared ${SHLIB_NAME}${_BUILT_NOTE:C/^(.)/ \1/}"
+# The archive is named relative to the module directory: LLVM's ar (FreeBSD's) writes
+# it through a temporary file whose name it makes by replacing every % in the path
+# with a random digit, so a % anywhere in the workspace's path -- as it was, absolute,
+# here -- stopped the build there (path-characters-supported-req).
+.if ${TARGET} != "win"
+	@ln -sfn ${SHLIB_NAME} ${_LIBOUT_DIR:Q}/${SHLIB_LINK} 2>/dev/null || cp -f ${.TARGET} ${_LIBOUT_DIR:Q}/${SHLIB_LINK}
+	@${AR} rcs ${LIBDIR_LOCAL}/${STATIC_NAME} ${OBJS}
+.endif
+
+# The link itself, shared by the build (above) and by install, which relinks the
+# library into ${_INST_STAGE} with a run path relative to itself (mk.prog.mk's
+# identical comment).
+# @impl 0f87-6b1a-8ca1-0e3b
+_BMK_LINK_SHLIB: .USEBEFORE
+	@mkdir -p ${.TARGET:H}
 	@${_DELAYLOAD_NAMED}
 .for _l in ${_DELAYLOAD_ERRORS}
 	@echo "error: cannot delay-load ${_l} into lib${LIB}: "${_DELAY_ERR.${_l}:Q} >&2; exit 1
@@ -1524,9 +1546,13 @@ ${LIBDIR_LOCAL}/${SHLIB_NAME}: ${OBJS} ${_LIBS_FILES} ${_DELAYLOAD_FILES}
 # -framework X) is never split.
 # @impl 0f87-6abe-3f50-0560
 # @impl 0f87-6abe-8c3c-9ca3
-	@_seen=""; set --; \
+	@_inst=no; case ${.TARGET:Q} in ${_INST_STAGE}/*) _inst=yes ;; esac; \
+	_seen=""; set --; \
 	for _f in ${LDFLAGS}; do \
 		_skip=no; \
+		case "$$_f" in \
+			-Wl,-rpath,*/${BUILD_ROOT}/lib|-Wl,-rpath,*/${BUILD_ROOT}/lib/) [ "$$_inst" = yes ] && continue ;; \
+		esac; \
 		case "$$_f" in \
 			-l*|-L*|-Wl,-rpath,*) \
 				case " $$_seen " in \
@@ -1536,22 +1562,9 @@ ${LIBDIR_LOCAL}/${SHLIB_NAME}: ${OBJS} ${_LIBS_FILES} ${_DELAYLOAD_FILES}
 		esac; \
 		[ "$$_skip" = no ] && set -- "$$@" "$$_f"; \
 	done; \
+	[ "$$_inst" = no ] || set -- "$$@" ${_INST_RPATH_LIB}; \
 	echo ${_CCLINK:Q} ${_SHLIB_LDFLAGS} -o ${.TARGET} ${OBJS} "$$@"; \
 	${_CCLINK} ${_SHLIB_LDFLAGS} -o ${.TARGET} ${OBJS} "$$@"
-.if ${_DELAYLOAD_KIND} == "gnu"
-	@if command -v ${_MINGW_TRIPLE}-dlltool >/dev/null 2>&1; then \
-		${_MINGW_TRIPLE}-dlltool -d ${_OBJDIR:Q}/${LIB}.def -D ${SHLIB_NAME} -y ${_LIBOUT_DIR:Q}/lib${LIB}.delay.a; \
-	fi
-.endif
-	@echo "===> built shared ${SHLIB_NAME}${_BUILT_NOTE:C/^(.)/ \1/}"
-# The archive is named relative to the module directory: LLVM's ar (FreeBSD's) writes
-# it through a temporary file whose name it makes by replacing every % in the path
-# with a random digit, so a % anywhere in the workspace's path -- as it was, absolute,
-# here -- stopped the build there (path-characters-supported-req).
-.if ${TARGET} != "win"
-	@ln -sfn ${SHLIB_NAME} ${_LIBOUT_DIR:Q}/${SHLIB_LINK} 2>/dev/null || cp -f ${.TARGET} ${_LIBOUT_DIR:Q}/${SHLIB_LINK}
-	@${AR} rcs ${LIBDIR_LOCAL}/${STATIC_NAME} ${OBJS}
-.endif
 # win: SHLIB_LINK == SHLIB_NAME (no separate unversioned symlink target on
 # Windows), and STATIC_NAME == the import library link.exe's own
 # --out-implib already wrote via _SHLIB_LDFLAGS above -- both lines above
@@ -1582,6 +1595,62 @@ _promote_incl:
 copy-up: all
 	@sh ${BMK_MKDIR:Q}/../scripts/diff-aware-copy.sh ${_LIBOUT_DIR:Q} ${_FWDIR:Q}/${LIBDIR_LOCAL}
 	@echo "===> copy-up lib${LIB} → framework ${LIBDIR_LOCAL}/"
+
+# install (install-relinks-relative-runpaths-req, install-windows-dlls-beside-programs-req,
+# install-runtime-default-dev-on-request-req). A library built here -- from its own
+# sources or from fetched ones -- installs its shared library, relinked with a run
+# path relative to itself (on Windows the built DLL, into bin/ next to the
+# programs), and its translations; with INSTALL_DEV=yes also its static or import
+# library and the unversioned link name. An imported library is third-party:
+# install leaves it to the system, bmake bundle adds it.
+# @impl 0f87-6b1a-8ca1-0e3b
+.if empty(IMPORT) || ${_IMPORT_KIND:Uno} == "source"
+_INST_COMPILED = yes
+.else
+_INST_COMPILED = no
+.endif
+.if ${LIB_SHARED:Uno} == "YES" && ${TARGET} != "win" && ${_INST_COMPILED} == "yes"
+_INST_SHLIB = ${_INST_STAGE}/lib/${SHLIB_NAME}
+${_INST_SHLIB}: .PHONY _BMK_LINK_SHLIB
+.else
+_INST_SHLIB =
+.endif
+.if ${LIB_SHARED:Uno} == "YES"
+_INST_BUILT = ${SHLIB_NAME}
+.else
+_INST_BUILT = ${STATIC_NAME}
+.endif
+.if ${_BMK_BUILD} == "yes" && ${_INST_COMPILED} == "yes"
+install: _install_check .WAIT ${_INST_SHLIB}
+.  if ${LIB_SHARED:Uno} == "YES" && ${TARGET} == "win"
+	@_d=${_INST_DEST:Q}/bin; mkdir -p "$$_d" && cp -f ${LIBDIR_LOCAL}/${SHLIB_NAME} "$$_d/" && echo "===> installed ${SHLIB_NAME} → $$_d/"
+.  elif ${LIB_SHARED:Uno} == "YES"
+	@_d=${_INST_DEST:Q}/lib; mkdir -p "$$_d" && cp -f ${_INST_SHLIB} "$$_d/" && echo "===> installed ${SHLIB_NAME} → $$_d/"
+.  endif
+.  if ${INSTALL_DEV:Uno} == "yes"
+	@_d=${_INST_DEST:Q}/lib; mkdir -p "$$_d"; \
+	if [ -f ${LIBDIR_LOCAL}/${STATIC_NAME} ]; then cp -f ${LIBDIR_LOCAL}/${STATIC_NAME} "$$_d/" && echo "===> installed ${STATIC_NAME} → $$_d/"; fi
+.    if ${LIB_SHARED:Uno} == "YES" && ${TARGET} != "win"
+	@ln -sfn ${SHLIB_NAME} ${_INST_DEST:Q}/lib/${SHLIB_LINK}
+.    endif
+.  endif
+.  for _q in ${_QT_TR_INSTALL:D${_QT_QMS}}
+	@_d=${_INST_DEST:Q}/${QT_TRANSLATIONS_DIR:Q}; mkdir -p "$$_d" && cp -f ${_q:Q} "$$_d/" && echo "===> installed ${_q:T} → $$_d/"
+.  endfor
+_install_check:
+	@[ -f ${LIBDIR_LOCAL}/${_INST_BUILT} ] || { echo "error: cannot install lib${LIB}: it is not built for ${BUILD_ROOT:T} -- build first (install does not build)" >&2; exit 1; }
+.  if !empty(_INST_SHLIB)
+.    for _o in ${OBJS}
+	@[ -f ${_o:Q} ] || { echo "error: cannot install lib${LIB}: ${_o} is missing -- build first (install relinks from the objects)" >&2; exit 1; }
+.    endfor
+.  endif
+.elif ${_BMK_BUILD} == "yes"
+install:
+	@echo "===> lib${LIB} not installed: an imported library is third-party (bmake bundle adds it to a self-contained tree)"
+.else
+install:
+	@echo "===> lib${LIB} not installed: it is not built for ${BUILD_ROOT:T}"
+.endif
 
 clean:
 .if ${CLEAN_ALL_TARGETS} == "yes"
@@ -1616,7 +1685,7 @@ _LOCAL_MK_PHASE = local
 BMK_HELP_ROLE = lib
 .include "${BMK_MKDIR}/mk.help.mk"
 
-.PHONY: all clean help copy-up _create_dirs _create_prereq_links _promote_incl _stage_import _fetch_import _fetch_build _stage_fetch_headers _write_linkdeps help
+.PHONY: all clean help copy-up install _install_check _create_dirs _create_prereq_links _promote_incl _stage_import _fetch_import _fetch_build _stage_fetch_headers _write_linkdeps help
 .else
 _SK_ROLE = module
 .include "${BMK_MKDIR}/mk.skipped.mk"

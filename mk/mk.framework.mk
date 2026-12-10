@@ -435,6 +435,43 @@ _FW_COPY_UP = _FWD=${.CURDIR:Q}; _WS="$$_FWD/.."; \
 	echo "===> framework ${_CURNAME} copy-up → workspace"
 copy-up: all
 	@${_FW_COPY_UP}
+
+# install (install-runtime-default-dev-on-request-req): each module installs its
+# own products (mk.prog.mk, mk.lib.mk); the framework adds its share/ and, with
+# INSTALL_DEV=yes, its public headers -- include/ and the promoted generated ones
+# -- into include/. Test modules are never installed. Headers of all the
+# frameworks go into one include/: two frameworks installing the same header name
+# is an error (the workspace keeps the record in _BMK_INST_RECORD).
+# @impl 0f87-6b1a-8ca1-0e3b
+install:
+.for _m in ${SUBDIR_MODULES}
+	@${MAKE} -C ${_m:${_BMK_DEC}:Q} install \
+		TARGET=${TARGET} TARGET_ARCH=${TARGET_ARCH} TOOLCHAIN=${TOOLCHAIN} \
+		BMK_MKDIR=${BMK_MKDIR:Q} PARENT_WS="${PARENT_WS}" \
+		DESTDIR=${DESTDIR:Q} PREFIX=${PREFIX:U/usr/local:Q} INSTALL_DEV=${INSTALL_DEV:Uno}
+.endfor
+	@if [ -d ${.CURDIR:Q}/${SHAREDIR_LOCAL} ] && [ -n "$$(ls -A ${.CURDIR:Q}/${SHAREDIR_LOCAL} 2>/dev/null)" ]; then \
+		mkdir -p ${_INST_DEST:Q}/share && cp -R ${.CURDIR:Q}/${SHAREDIR_LOCAL}/. ${_INST_DEST:Q}/share/ && \
+		echo "===> installed share/ of ${_CURNAME} → "${_INST_DEST:Q}/share/; \
+	fi
+.if ${INSTALL_DEV:Uno} == "yes"
+	@_rec=${_BMK_INST_RECORD:U:Q}; _fw=${_CURNAME:Q}; _dest=${_INST_DEST:Q}/include; \
+	for _s in ${.CURDIR:Q}/include ${.CURDIR:Q}/${INCDIR_LOCAL}; do \
+		[ -d "$$_s" ] || continue; \
+		( cd "$$_s" && find . -type f ! -name '.*' ) | while IFS= read -r _h; do \
+			_h=$${_h#./}; \
+			if [ -n "$$_rec" ] && [ -f "$$_rec" ]; then \
+				_o=$$(awk -F '\t' -v h="$$_h" '$$1 == h { print $$2; exit }' "$$_rec"); \
+				if [ -n "$$_o" ] && [ "$$_o" != "$$_fw" ]; then \
+					echo "error: cannot install the header $$_h of $$_fw: $$_o installs one with the same name into the same include/" >&2; exit 1; \
+				fi; \
+				printf '%s\t%s\n' "$$_h" "$$_fw" >> "$$_rec"; \
+			fi; \
+			mkdir -p "$$_dest/$$(dirname "$$_h")" && cp -f "$$_s/$$_h" "$$_dest/$$_h" || exit 1; \
+		done || exit 1; \
+	done; \
+	[ -d ${.CURDIR:Q}/include ] || [ -d ${.CURDIR:Q}/${INCDIR_LOCAL} ] && echo "===> installed the headers of ${_CURNAME} → $$_dest/" || true
+.endif
 _copy_up:
 	@${_FW_COPY_UP}
 
@@ -486,7 +523,7 @@ add-prereq:
 	fi
 	@echo "Appended ${FW} to PREREQS"
 
-.PHONY: all clean help copy-up add-prereq _fw_test_build _fw_build_closure _fw_build_prereqs _create_fw_dirs _build_modules _aggregate _check_build_failures test _run_tests _check_test_failures
+.PHONY: all clean help copy-up install add-prereq _fw_test_build _fw_build_closure _fw_build_prereqs _create_fw_dirs _build_modules _aggregate _check_build_failures test _run_tests _check_test_failures
 
 .include "${BMK_MKDIR}/mk.docs.mk"
 

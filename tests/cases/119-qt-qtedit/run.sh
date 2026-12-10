@@ -123,3 +123,18 @@ cat self.log
 grep -qE " 0 failed" self.log || { echo "the self test reports failures" >&2; exit 1; }
 grep -q "found by: next to the program" self.log || { echo "the translations folder beside the program was not used" >&2; exit 1; }
 grep -qE "^[0-9]+ passed" self.log
+
+# --- installed (relocatable-install-dec): the relinked program and its translations,
+# moved elsewhere, run their self test and find the translations beside the program
+dest="$ROOT/inst dir"
+bmake QT_TRANSLATIONS_DIR=bin/translations >rebuild.log 2>&1 || { cat rebuild.log >&2; exit 1; }
+bmake install DESTDIR="$dest" PREFIX=/opt/qtedit >install.log 2>&1 || { cat install.log >&2; exit 1; }
+iexe="$dest/opt/qtedit/bin/$(prog_name qtedit)"
+[ -f "$iexe" ] || { echo "qtedit was not installed" >&2; cat install.log >&2; exit 1; }
+for l in fr de; do [ -s "$dest/opt/qtedit/bin/translations/qtedit_$l.qm" ] || { echo "translations/qtedit_$l.qm was not installed" >&2; exit 1; }; done
+mv "$dest" "$ROOT/moved qtedit"
+rc=0
+run_prog "$ROOT/moved qtedit/opt/qtedit/bin/$(prog_name qtedit)" --selftest --lang fr >iself.log 2>&1 || rc=$?
+[ $rc = 0 ] || { cat iself.log >&2; echo "the installed qtedit's self test failed (exit $rc)" >&2; exit 1; }
+grep -q "found by: next to the program" iself.log || { cat iself.log >&2; echo "the installed qtedit did not find its translations beside it" >&2; exit 1; }
+echo "installed qtedit OK"

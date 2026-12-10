@@ -149,7 +149,18 @@ all: _check_inputs_hash _create_dirs _create_prereq_links ${_BINOUT} ${_QT_QMS:U
 
 # @impl 0f87-6a98-8b7f-9215
 # @impl 7854-6ad0-fb85-c2c6 (any of _LIB_FILE_FORMS, lib<n>.dll.a included)
-${_BINOUT}: ${OBJS} ${_LIBS_FILES} ${_DELAYLOAD_FILES}
+# _BMK_LINK_PROG first: a newer bmake reads a source word holding "=" (a library in
+# a directory named with one) as a target-local assignment and drops the rest of
+# the line, so a source after such a word would be lost.
+${_BINOUT}: _BMK_LINK_PROG ${OBJS} ${_LIBS_FILES} ${_DELAYLOAD_FILES}
+	@echo "===> built ${PROG} → ${BINDIR_LOCAL}/${PROG}"
+
+# The link itself, shared by the build (above) and by install, which relinks the
+# program into ${_INST_STAGE} with a run path relative to itself (below):
+# .USEBEFORE puts these commands before the target's own.
+# @impl 0f87-6b1a-8ca1-0e3b
+_BMK_LINK_PROG: .USEBEFORE
+	@mkdir -p ${.TARGET:H}
 	@${_DELAYLOAD_NAMED}
 .for _l in ${_DELAYLOAD_ERRORS}
 	@echo "error: cannot delay-load ${_l} into ${PROG}: "${_DELAY_ERR.${_l}:Q} >&2; exit 1
@@ -202,9 +213,13 @@ ${_BINOUT}: ${OBJS} ${_LIBS_FILES} ${_DELAYLOAD_FILES}
 # msvc-cc-shell-quoting-req: the link command is echoed with :Q, never
 # inside "..." (MSVC's INCLUDE=\"...;...\" in CC split the line).
 # @impl 7854-6adf-d52c-bc05
-	@_seen=""; set --; \
+	@_inst=no; case ${.TARGET:Q} in ${_INST_STAGE}/*) _inst=yes ;; esac; \
+	_seen=""; set --; \
 	for _f in ${LDFLAGS}; do \
 		_skip=no; \
+		case "$$_f" in \
+			-Wl,-rpath,*/${BUILD_ROOT}/lib|-Wl,-rpath,*/${BUILD_ROOT}/lib/) [ "$$_inst" = yes ] && continue ;; \
+		esac; \
 		case "$$_f" in \
 			-l*|-L*|-Wl,-rpath,*) \
 				case " $$_seen " in \
@@ -214,14 +229,43 @@ ${_BINOUT}: ${OBJS} ${_LIBS_FILES} ${_DELAYLOAD_FILES}
 		esac; \
 		[ "$$_skip" = no ] && set -- "$$@" "$$_f"; \
 	done; \
+	[ "$$_inst" = no ] || set -- "$$@" ${_INST_RPATH_PROG}; \
 	echo ${_CCLINK:Q} -o ${.TARGET} ${OBJS} "$$@"; \
 	${_CCLINK} -o ${.TARGET} ${OBJS} "$$@"
-	@echo "===> built ${PROG} → ${BINDIR_LOCAL}/${PROG}"
 
 # @impl 0f87-6a98-8ee9-ae83
 copy-up: all
 	@sh ${BMK_MKDIR:Q}/../scripts/diff-aware-copy.sh ${.CURDIR:Q}/${BINDIR_LOCAL} ${_FWDIR:Q}/${BINDIR_LOCAL}
 	@echo "===> copy-up ${PROG} → framework ${BINDIR_LOCAL}/"
+
+# install (install-relinks-relative-runpaths-req, install-runtime-default-dev-on-request-req):
+# the program relinked with a run path relative to itself -- on Windows, which has
+# none, the built one -- and its translations. Does not build: a program that is
+# not built is an error, one that is not built for this target is said and skipped.
+# @impl 0f87-6b1a-8ca1-0e3b
+.if ${TARGET} == "win"
+_INST_PROG = ${_BINOUT}
+.else
+_INST_PROG = ${_INST_STAGE}/bin/${PROG}
+${_INST_PROG}: .PHONY _BMK_LINK_PROG
+.endif
+.if ${_BMK_BUILD} == "yes"
+install: _install_check .WAIT ${_INST_PROG:N${_BINOUT}}
+	@_d=${_INST_DEST:Q}/bin; mkdir -p "$$_d" && cp -f ${_INST_PROG:Q} "$$_d/${PROG}" && chmod 755 "$$_d/${PROG}" && echo "===> installed ${PROG} → $$_d/"
+.  for _q in ${_QT_TR_INSTALL:D${_QT_QMS}}
+	@_d=${_INST_DEST:Q}/${QT_TRANSLATIONS_DIR:Q}; mkdir -p "$$_d" && cp -f ${_q:Q} "$$_d/" && echo "===> installed ${_q:T} → $$_d/"
+.  endfor
+_install_check:
+	@[ -f ${_BINOUT:Q} ] || { echo "error: cannot install ${PROG}: it is not built for ${BUILD_ROOT:T} -- build first (install does not build)" >&2; exit 1; }
+.  if ${TARGET} != "win"
+.    for _o in ${OBJS}
+	@[ -f ${_o:Q} ] || { echo "error: cannot install ${PROG}: ${_o} is missing -- build first (install relinks from the objects)" >&2; exit 1; }
+.    endfor
+.  endif
+.else
+install:
+	@echo "===> ${PROG} not installed: it is not built for ${BUILD_ROOT:T}"
+.endif
 
 clean:
 .if ${CLEAN_ALL_TARGETS} == "yes"
@@ -245,7 +289,7 @@ _LOCAL_MK_PHASE = local
 BMK_HELP_ROLE = prog
 .include "${BMK_MKDIR}/mk.help.mk"
 
-.PHONY: all clean help copy-up _create_dirs _create_prereq_links help
+.PHONY: all clean help copy-up install _install_check _create_dirs _create_prereq_links help
 .else
 _SK_ROLE = module
 .include "${BMK_MKDIR}/mk.skipped.mk"

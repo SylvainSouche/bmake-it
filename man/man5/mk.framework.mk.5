@@ -53,6 +53,17 @@ Build every module and copy its output up.
 This is the default.
 .It Cm copy-up
 Build, then copy this framework's output to the workspace.
+.It Cm install
+Install every module (not the test modules) and this framework's
+.Pa share
+into
+.Va DESTDIR Ns Va PREFIX ;
+with
+.Va INSTALL_DEV=yes ,
+also its public headers, into
+.Pa include .
+See
+.Xr mk.workspace.mk 5 .
 .It Cm test
 Run every module's tests; see
 .Xr mk.test.mk 5 .
