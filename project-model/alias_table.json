@@ -2099,6 +2099,12 @@
     "status": "asserted",
     "type": "impl"
   },
+  "impl-parallel-build": {
+    "active": true,
+    "id": "0f87-6b30-ce7d-ded7",
+    "status": "verified",
+    "type": "impl"
+  },
   "impl-path-characters-check": {
     "active": true,
     "id": "0f87-6aee-e982-0f20",
@@ -3659,6 +3665,24 @@
     "status": "recorded",
     "type": "obs"
   },
+  "parallel-build-equals-serial-dec": {
+    "active": true,
+    "id": "0f87-6b30-ce74-67a7",
+    "status": "recorded",
+    "type": "dec"
+  },
+  "parallel-build-equals-serial-req": {
+    "active": true,
+    "id": "0f87-6b30-ce7a-f50a",
+    "status": "confirmed",
+    "type": "req"
+  },
+  "parallel-build-false-success-obs": {
+    "active": true,
+    "id": "0f87-6b30-ce74-0e27",
+    "status": "recorded",
+    "type": "obs"
+  },
   "parallel-clean-build-fails-obs": {
     "active": true,
     "id": "0f87-6b19-38cc-2fbe",
@@ -4220,6 +4244,12 @@
   "run-target-workspace-root-only-limitation": {
     "active": true,
     "id": "0f87-6a98-7bc3-e76b",
+    "status": "recorded",
+    "type": "obs"
+  },
+  "run-through-linked-mk-dir-obs": {
+    "active": true,
+    "id": "0f87-6b1f-ec35-ae98",
     "status": "recorded",
     "type": "obs"
   },

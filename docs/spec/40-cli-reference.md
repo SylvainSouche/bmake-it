@@ -122,6 +122,16 @@ variables directly, appended via `+=` in a module's makefile:
 | `test` | Builds and runs this module's (or, at framework/workspace scope, every module's) declared `TESTS_CXX=`/`TESTS_C=`/`TESTS_SH=` tests via Kyua; writes a JUnit XML report; exits non-zero on any failure (`REQ-unit-test-feature-for-built-software-req`). See `80-unit-testing.md` For a target the build host cannot run, the tests run on the runner named by `TEST_RUNNER.<os>-<arch>` (see `80-unit-testing.md`, "Cross targets"); with none named it stops before building. |
 
 
+### Parallel builds: `-j N`
+
+`bmake -j N` builds, tests and reports what `bmake` does
+(`REQ-parallel-build-equals-serial-req`): frameworks and modules one at a time
+and in order, the sources of one module compiled in parallel. It is bmake's own
+jobs mode, so a command's standard error comes out on standard output, among
+`--- target ---` lines: a script that captures only standard error misses the
+messages. `run` ignores `-j` (see below). How it is kept equal:
+`30-build-sequence.md`, "Parallel builds".
+
 ### `bmake run`: the build environment
 
 `bmake run PROGRAM=lasviewer ARGS="--snapshot out.png -v"`; `bmake run PROGRAM=sh`
@@ -143,7 +153,8 @@ project binary shadows a system one of the same name. The environment is
 
 A program that is not found anywhere on that `PATH` is an error naming the
 chain (`run` does not build). stdin and stdout pass through; a non-zero exit
-status of the program fails the make and is reported as its error code.
+status of the program fails the make and is reported as its error code. `run`
+stays in bmake's serial mode under `-j`, so the program keeps the terminal.
 
 **An interactive shell keeps the environment.** For `sh`, `dash`, `ash`, `ksh`,
 `mksh`, `bash` or `zsh` started with no arguments (or only `-i`/`-l`), the shell's

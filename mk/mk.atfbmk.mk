@@ -11,6 +11,9 @@ _MK_ATFBMK_MK_ = 1
 
 # (the build script's TOOLCHAIN=msvc means the MSVC runtime and its wrapper:
 # clang for it too, clang-msvc-toolchain-req)
+# One run makes both libraries: under -j they must not start two.
+# @impl 0f87-6b30-ce7d-ded7
+.ORDER: ${_ATFB_LIBFILES}
 ${_ATFB_LIBFILES}:
 	@env CC=${CC:Q} CXX=${CXX:Q} AR=${AR:Q} TOOLCHAIN='${_ATFB_MSVC:S/yes/msvc/:S/no/${TOOLCHAIN}/}' ATF_BMK_MODE='${_ATFB_MODE}' \
 		sh ${BMK_MKDIR:Q}/../scripts/atf-build.sh ${_ATFB_ABS:Q}

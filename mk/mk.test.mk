@@ -179,7 +179,7 @@ _gen_kyuafile:
 # @impl 0f87-6ac0-c275-6edd
 # @impl 0f87-6aa9-0267-4adc
 # @impl 0f87-6aaa-72d2-8ffc
-test: _xtest_check all _build_tests _gen_kyuafile
+test: _xtest_check .WAIT all .WAIT _build_tests .WAIT _gen_kyuafile
 .if !empty(_TEST_SH_SEL)
 	@. ${BMK_MKDIR:Q}/../scripts/bmk-names.sh; bmk_atfsh_check ${.CURDIR:Q} || exit 1
 .endif

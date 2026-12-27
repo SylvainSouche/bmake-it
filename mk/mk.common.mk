@@ -706,6 +706,16 @@ MAN =
 # bmake's default goal is simply the first target encountered unless told
 # otherwise. Without this, the run: target below (also defined here) would
 # silently become the default goal for a bare `bmake` invocation.
+# ---------------------------------------------------------------------------
+# A sub-build, under -j (parallel-build-equals-serial-req): without the job
+# token pool it would inherit. One failed job poisons that pool, and every
+# later make sharing it stops at once, silently -- a module that compiles
+# failed because another one had not. Levels run their sub-builds one at a
+# time, so a pool of its own (-j stays in MAKEFLAGS) keeps the limit of N.
+# @impl 0f87-6b30-ce7d-ded7
+# ---------------------------------------------------------------------------
+_BMK_SUBMAKE = MAKEFLAGS=$$(printf '%s\n' "$$MAKEFLAGS" | sed 's/ -J [-0-9]*,[-0-9]*//g') ${MAKE}
+
 .MAIN: all
 
 # ---------------------------------------------------------------------------
@@ -794,6 +804,13 @@ _RUN_LIBSET = eval "_old=\$$${_RUN_LDPATH_VAR}"; BMK_LIBVAL="$$_libs$${_old:+:$$
 # program was built somewhere in the workspace and why it is not in its bin.
 # @impl 7854-6ae3-2cb7-83bb
 # @impl 7854-6ae3-2cb6-9d43
+# run builds nothing, and in jobs mode the program's output would go through
+# bmake's pipe, with "--- run ---" lines in it and no terminal: -B even under -j
+# (parallel-build-equals-serial-req).
+# @impl 0f87-6b30-ce7d-ded7
+.if make(run)
+.MAKEFLAGS: -B
+.endif
 run:
 .if !defined(PROGRAM) || empty(PROGRAM)
 	@echo "usage: make run PROGRAM=<name> [ARGS=<args>]" >&2; exit 1
@@ -823,7 +840,7 @@ run:
 	fi; \
 	${_RUN_LIBSET}; \
 	export PATH BMK_BINDIR="$$_bins" BMK_LIBDIR="$$_libs" BMK_SHAREDIR="$$_shares" BMK_TARGET="${OS_ARCH}" BMK_LIBVAR="${_RUN_LDPATH_VAR}" BMK_LIBVAL; \
-	_rx=$$(cd ${BMK_MKDIR:Q}/../scripts && pwd)/run-exec.sh; \
+	_rx=$$(cd -P ${BMK_MKDIR:Q}/../scripts && pwd)/run-exec.sh; \
 	cd "${BMK_RUN_CWD:U${.CURDIR}}"; \
 	exec sh "$$_rx" "$$_d/${BUILD_ROOT}/.run-shell" ${PROGRAM} ${ARGS}
 

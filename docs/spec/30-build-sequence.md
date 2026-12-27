@@ -46,6 +46,22 @@ ordering logic.
    each level applying its own `common/os/os_arch` 3-layer overlay
    before copying up (`REQ-share-overlay-copy-order`).
 
+## Parallel builds (`bmake -j N`)
+
+`-j` changes how long a build takes, not what it does
+(`REQ-parallel-build-equals-serial-req`). Frameworks and modules are still
+built one at a time, in order; what runs in parallel is the compiling inside
+one module. The `mk/` files hold to this in four ways:
+
+- A step that needs the one before it says so with `.WAIT` on the `all:` or
+  `test:` line. Sources listed side by side are made at once under `-j`.
+- What yacc and lex write is made before the module's first compile, since no
+  dependency records that a scanner includes the grammar's header.
+- Under `-j` a whole recipe is fed to one shell, so a command that leaves it
+  early with `exit 0` is in a subshell.
+- A sub-build gets a job pool of its own (`-J` is taken out of `MAKEFLAGS`).
+  In a shared pool, one failed job stops every later make, silently.
+
 ## Ordering, precisely
 
 | Level | Constraint |

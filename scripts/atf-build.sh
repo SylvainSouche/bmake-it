@@ -25,7 +25,9 @@ MODE=${ATF_BMK_MODE:-posix}
 # so a directory with a space, a parenthesis or an apostrophe in its name stays one word
 # (path-characters-supported-req).
 q() { printf "'%s'" "$(printf '%s' "$1" | sed "s/'/'\\\\''/g")"; }
-HERE=$(cd "$(dirname "$0")" && pwd)
+# -P: this script is named as <mk dir>/../scripts/; when <mk dir> is a symlink a
+# plain cd collapses "mk/.." as text and looks beside the link.
+HERE=$(cd -P "$(dirname "$0")" && pwd)
 SRC=$HERE/../contrib/atf-0.23
 BMK=$HERE/../contrib/atf-bmk
 WIN=$BMK/win

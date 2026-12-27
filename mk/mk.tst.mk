@@ -275,7 +275,7 @@ _tst_stage: ${_TST_STAGE_DEPS}
 .include "${BMK_MKDIR}/mk.crosstest.mk"
 
 # @impl 0f87-6ac0-d892-bc8f
-test: _xtest_check _tst_stage
+test: _xtest_check .WAIT _tst_stage
 .  if empty(_TST_SEL)
 .    if !empty(TEST)
 	@echo "error: TEST=${TEST} matches no test in ${_CURNAME}" >&2; exit 1

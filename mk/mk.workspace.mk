@@ -107,7 +107,9 @@ SUBDIR_FRAMEWORKS += ${_c}
 # ---------------------------------------------------------------------------
 BUILD_REPORT_DIR ?= build-report
 
-all: _requires_preflight _build_frameworks _aggregate_ws
+# .WAIT: see mk.framework.mk's all: (parallel-build-equals-serial-req).
+# @impl 0f87-6b30-ce7d-ded7
+all: _requires_preflight .WAIT _build_frameworks .WAIT _aggregate_ws
 .if ${REPORT} == "yes"
 	@_rdir=${.CURDIR:Q}/${BUILD_REPORT_DIR:Q}/${RUN_ID}/${OS_ARCH}; mkdir -p "$$_rdir"
 	@echo "<!DOCTYPE html><html><head><title>${_CURNAME:S/&/\&amp;/gW} build dashboard</title>" > ${.CURDIR:Q}/${BUILD_REPORT_DIR:Q}/${RUN_ID}/${OS_ARCH}/index.html
@@ -181,7 +183,7 @@ _requires_preflight:
 	_list=$$(mktemp); \
 	for _fw in ${SUBDIR_FRAMEWORKS}; do \
 		_f=$$(bmk_dec "$$_fw"); \
-		${MAKE} -C ${.CURDIR:Q}/"$$_f" _check_requires BMK_REQUIRES_LIST="$$_list" \
+		${_BMK_SUBMAKE} -C ${.CURDIR:Q}/"$$_f" _check_requires BMK_REQUIRES_LIST="$$_list" \
 			BMK_REQUIRES_FOR="${BMK_REQUIRES_FOR:U${.TARGETS}}" \
 			TARGET=${TARGET} TARGET_ARCH=${TARGET_ARCH} TOOLCHAIN=${TOOLCHAIN} \
 			BMK_MKDIR=${BMK_MKDIR:Q} PARENT_WS="${PARENT_WS}" || { rm -f "$$_list"; exit 1; }; \
@@ -270,7 +272,7 @@ _build_frameworks:
 		rm -f "$$_rundir/build.skipped"; \
 		echo "===> building framework $$_fn"; \
 		_rcfile=$$(mktemp); \
-		{ ${MAKE} -C "$$_fn" all copy-up \
+		{ ${_BMK_SUBMAKE} -C "$$_fn" all copy-up \
 			TARGET=${TARGET} TARGET_ARCH=${TARGET_ARCH} TOOLCHAIN=${TOOLCHAIN} \
 			BMK_MKDIR=${BMK_MKDIR:Q} PARENT_WS="${PARENT_WS}" SANITIZE="${SANITIZE}" REPORT="${REPORT}" FAIL_FAST="${FAIL_FAST}" RUN_ID="${RUN_ID}" \
 			BMK_REQUIRES_CHECKED=yes \
@@ -286,7 +288,7 @@ _build_frameworks:
 					case "$$_m" in *.tst) _tf="$$_tf $$(bmk_enc "$${_m##*/}")" ;; *) _mf="$$_mf $$(bmk_enc "$${_m##*/}")" ;; esac; \
 				fi; \
 			done; \
-			if [ -n "$$_tf" ] && [ -z "$$_mf" ] && ${MAKE} -C "$$_fn" _copy_up \
+			if [ -n "$$_tf" ] && [ -z "$$_mf" ] && ${_BMK_SUBMAKE} -C "$$_fn" _copy_up \
 				TARGET=${TARGET} TARGET_ARCH=${TARGET_ARCH} TOOLCHAIN=${TOOLCHAIN} BMK_MKDIR=${BMK_MKDIR:Q} >/dev/null; then \
 				touch "$$_rundir/build.testsonly"; \
 				echo "===> framework $$_fn: only test modules failed ($$(for _t in $$_tf; do printf '%s ' "$$(bmk_dec "$$_t")"; done | sed 's/ $$//')) -- its programs and libraries are copied up all the same" >&2; \
@@ -311,7 +313,7 @@ clean:
 		_d=$$(dirname "$$_f"); \
 		case "$$_d" in build|distrib) continue ;; esac; \
 		grep -q '^PREREQS' "$$_f" 2>/dev/null || continue; \
-		${MAKE} -C "$$_d" clean \
+		${_BMK_SUBMAKE} -C "$$_d" clean \
 			TARGET=${TARGET} TARGET_ARCH=${TARGET_ARCH} TOOLCHAIN=${TOOLCHAIN} \
 			${ABI:DABI=${ABI}} BMK_MKDIR=${BMK_MKDIR:Q} || true; \
 	done
@@ -361,7 +363,7 @@ install:
 	@[ -d ${.CURDIR:Q}/${BUILD_ROOT} ] || { echo "error: nothing to install: ${BUILD_ROOT} does not exist -- build first (install does not build)" >&2; exit 1; }
 	@: > ${.CURDIR:Q}/${BUILD_ROOT}/.install-headers
 .for _f in ${SUBDIR_FRAMEWORKS}
-	@${MAKE} -C ${_f:${_BMK_DEC}:Q} install \
+	@${_BMK_SUBMAKE} -C ${_f:${_BMK_DEC}:Q} install \
 		TARGET=${TARGET} TARGET_ARCH=${TARGET_ARCH} TOOLCHAIN=${TOOLCHAIN} \
 		BMK_MKDIR=${BMK_MKDIR:Q} PARENT_WS="${PARENT_WS}" \
 		DESTDIR=${DESTDIR:Q} PREFIX=${PREFIX:U/usr/local:Q} INSTALL_DEV=${INSTALL_DEV:Uno} \
@@ -426,7 +428,7 @@ DOC_LICENSE_NOTICE =
 
 docs:
 .for _f in ${SUBDIR_FRAMEWORKS}
-	@${MAKE} -C ${_f:${_BMK_DEC}:Q} docs BMK_MKDIR=${BMK_MKDIR:Q}
+	@${_BMK_SUBMAKE} -C ${_f:${_BMK_DEC}:Q} docs BMK_MKDIR=${BMK_MKDIR:Q}
 .endfor
 	@mkdir -p ${.CURDIR:Q}/${WS_DOCS_DIR:Q}
 	@echo "<!DOCTYPE html><html><head><title>${DOC_PROJECT_NAME}</title></head><body>" > ${.CURDIR:Q}/${WS_DOCS_DIR:Q}/index.html
@@ -488,9 +490,9 @@ TEST_REPORT_DIR ?= test-report
 # the build, naming the variables to set. @impl 0f87-6adc-9b69-7c32
 .include "${BMK_MKDIR}/mk.crosstest.mk"
 # @impl 0f87-6ac1-0a1e-c402
-test: _xtest_check _ws_test_build
+test: _xtest_check .WAIT _ws_test_build
 _ws_test_build:
-	@${MAKE} all REPORT=no BMK_REQUIRES_FOR=test \
+	@${_BMK_SUBMAKE} all REPORT=no BMK_REQUIRES_FOR=test \
 		TARGET=${TARGET} TARGET_ARCH=${TARGET_ARCH} TOOLCHAIN=${TOOLCHAIN} \
 		BMK_MKDIR=${BMK_MKDIR:Q} PARENT_WS="${PARENT_WS}" SANITIZE="${SANITIZE}" FAIL_FAST="${FAIL_FAST}" RUN_ID="${RUN_ID}" \
 		|| { echo "===> tests not run: the build failed" >&2; exit 1; }
@@ -501,7 +503,7 @@ test:
 	@if [ -z "${FW}" ] || [ "${_f:${_BMK_DEC}}" = "${FW}" ]; then \
 		_rundir=${.CURDIR:Q}/${_f:${_BMK_DEC}:Q}/${BUILD_ROOT}/runs/${RUN_ID}; mkdir -p "$$_rundir"; \
 		_trc=0; \
-		${MAKE} -C ${_f:${_BMK_DEC}:Q} test \
+		${_BMK_SUBMAKE} -C ${_f:${_BMK_DEC}:Q} test \
 			TARGET=${TARGET} TARGET_ARCH=${TARGET_ARCH} TOOLCHAIN=${TOOLCHAIN} \
 			BMK_MKDIR=${BMK_MKDIR:Q} PARENT_WS="${PARENT_WS}" SANITIZE="${SANITIZE}" FAIL_FAST="${FAIL_FAST}" \
 			REPORT="${REPORT}" TEST="${TEST}" RUN_ID="${RUN_ID}" BMK_TEST_BUILT=yes || _trc=$$?; \

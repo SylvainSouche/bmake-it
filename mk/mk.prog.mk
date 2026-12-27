@@ -85,6 +85,15 @@ _OBJDIR = ${.CURDIR}/${OBJDIR}
 # @impl 0f87-6af0-8ab0-6f2f
 _BINOUT = ${BINDIR_LOCAL}/${PROG}
 
+# What yacc and lex write is made before anything compiles (see all: below): a
+# scanner includes the header the grammar generates, which nothing declares, and
+# under -j only this orders them (parallel-build-equals-serial-req).
+# @impl 0f87-6b30-ce7d-ded7
+_GEN_SRCS =
+.for _s in ${SRCS:M*.y} ${SRCS:M*.l}
+_GEN_SRCS += ${OBJDIR}/${_s:R}.c
+.endfor
+
 OBJS =
 .for _s in ${SRCS}
 OBJS += ${OBJDIR}/${_s:R}.o
@@ -144,7 +153,9 @@ ${OBJDIR}/${_s:R}.o: ${OBJDIR}/${_s:R}.c ${_INPUTS_HASH_FILE}
 .  endif
 .endfor
 
-all: _check_inputs_hash _create_dirs _create_prereq_links ${_BINOUT} ${_QT_QMS:U}
+# .WAIT: see mk.lib.mk's all: (parallel-build-equals-serial-req).
+# @impl 0f87-6b30-ce7d-ded7
+all: _check_inputs_hash _create_dirs .WAIT _create_prereq_links .WAIT ${_GEN_SRCS} .WAIT ${_BINOUT} ${_QT_QMS:U}
 	@:
 
 # @impl 0f87-6a98-8b7f-9215

@@ -21,7 +21,9 @@ Facts about the current code, so the rest can be read as a delta.
 
 - **Finding Bmake It.** `MAKESYSPATH=<bmake-it>/mk:<system mk>` (or
   `BMK_MKDIR=`), set per command or through `scripts/install-env.sh`, which
-  edits a shell rc file. There is no per-project way to point at it.
+  edits a shell rc file. There is no per-project way to point at it. The `mk/`
+  directory may be reached through a symlink: the scripts and `contrib/` beside
+  the real directory are still found.
 - **Host tool prefixes.** One `mk/mk.paths.<os>.mk` per host OS names where
   that platform's compilers live (MacPorts, Homebrew, pkgsrc, Nix, ...).
 - **Cross-compiling.** For a target different from the host, llvm needs one

@@ -706,6 +706,15 @@ STATIC_NAME = lib${LIB}.a
 
 # Relative to the module directory (module-rules-relative-targets-req).
 # @impl 0f87-6af0-8ab0-6f2f
+# What yacc and lex write is made before anything compiles (see all: below): a
+# scanner includes the header the grammar generates, which nothing declares, and
+# under -j only this orders them (parallel-build-equals-serial-req).
+# @impl 0f87-6b30-ce7d-ded7
+_GEN_SRCS =
+.for _s in ${SRCS:M*.y} ${SRCS:M*.l}
+_GEN_SRCS += ${OBJDIR}/${_s:R}.c
+.endfor
+
 OBJS =
 .for _s in ${SRCS}
 OBJS += ${OBJDIR}/${_s:R}.o
@@ -786,10 +795,13 @@ ${OBJDIR}/${_s:R}.o: ${OBJDIR}/${_s:R}.c ${_INPUTS_HASH_FILE}
 # dependency chain is evaluated; all: is itself .PHONY, so a phony
 # prerequisite here costs nothing extra.
 .  if ${LIB_SHARED} == "YES"
-all: _check_inputs_hash _create_dirs _create_prereq_links _fetch_import ${LIBDIR_LOCAL}/${SHLIB_NAME} _stage_fetch_headers _write_linkdeps
+# .WAIT: each step needs the one before it under -j too; the objects of one
+# module still compile in parallel (parallel-build-equals-serial-req).
+# @impl 0f87-6b30-ce7d-ded7
+all: _check_inputs_hash _create_dirs .WAIT _create_prereq_links .WAIT _fetch_import .WAIT ${_GEN_SRCS} .WAIT ${LIBDIR_LOCAL}/${SHLIB_NAME} .WAIT _stage_fetch_headers _write_linkdeps
 	@:
 .  else
-all: _check_inputs_hash _create_dirs _create_prereq_links _fetch_import ${LIBDIR_LOCAL}/${STATIC_NAME} _stage_fetch_headers _write_linkdeps
+all: _check_inputs_hash _create_dirs .WAIT _create_prereq_links .WAIT _fetch_import .WAIT ${_GEN_SRCS} .WAIT ${LIBDIR_LOCAL}/${STATIC_NAME} .WAIT _stage_fetch_headers _write_linkdeps
 	@:
 .  endif
 .elif ${_IMPORT_KIND:Uno} == "source-build"
@@ -797,16 +809,16 @@ all: _check_inputs_hash _create_dirs _create_prereq_links _fetch_import ${LIBDIR
 # upstream build system (_fetch_build:, after _fetch_import:) and
 # installed into a module-local prefix, then staged exactly like a
 # fetch-bin: import -- no SRCS=/OBJS=/compile step of Bmake It's own.
-all: _check_inputs_hash _create_dirs _create_prereq_links _fetch_import _fetch_build _stage_import _write_linkdeps
+all: _check_inputs_hash _create_dirs .WAIT _create_prereq_links .WAIT _fetch_import .WAIT _fetch_build .WAIT _stage_import .WAIT _write_linkdeps
 	@:
 .elif !empty(IMPORT)
-all: _check_inputs_hash _create_dirs _create_prereq_links _fetch_import _stage_import _write_linkdeps
+all: _check_inputs_hash _create_dirs .WAIT _create_prereq_links .WAIT _fetch_import .WAIT _stage_import .WAIT _write_linkdeps
 	@:
 .elif ${LIB_SHARED} == "YES"
-all: _check_inputs_hash _create_dirs _create_prereq_links ${LIBDIR_LOCAL}/${SHLIB_NAME} _promote_incl _write_linkdeps
+all: _check_inputs_hash _create_dirs .WAIT _create_prereq_links .WAIT ${_GEN_SRCS} .WAIT ${LIBDIR_LOCAL}/${SHLIB_NAME} .WAIT _promote_incl _write_linkdeps
 	@:
 .else
-all: _check_inputs_hash _create_dirs _create_prereq_links ${LIBDIR_LOCAL}/${STATIC_NAME} _promote_incl _write_linkdeps
+all: _check_inputs_hash _create_dirs .WAIT _create_prereq_links .WAIT ${_GEN_SRCS} .WAIT ${LIBDIR_LOCAL}/${STATIC_NAME} .WAIT _promote_incl _write_linkdeps
 	@:
 .endif
 

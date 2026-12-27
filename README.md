@@ -137,7 +137,8 @@ No `BMK_MKDIR=` needed at all — it's still supported as an explicit
 override (`BMK_MKDIR=/path/to/mk`, in the makefile or on the command
 line) if you'd rather not touch shell configuration, but every `mk.*.mk`
 file already auto-computes it correctly from wherever it was actually
-found, whether that's a local relative path or `MAKESYSPATH`.
+found, whether that's a local relative path or `MAKESYSPATH`. That `mk/`
+directory may be reached through a symlink to it.
 
 ### Names with a space or punctuation in them
 
@@ -151,6 +152,15 @@ backslash, `" $ ; | < > * ? ! : ,` and a backquote) is
 refused before anything is built, by a message that names it. Give the `mk/`
 directory to bmake through `MAKESYSPATH` (or `-m`, if its name has a colon).
 Details and the reasons: [docs/spec/85-names-and-paths.md](docs/spec/85-names-and-paths.md).
+
+### Parallel builds
+
+`bmake -j8` builds, tests and reports what `bmake` does. Frameworks and modules
+are still built one at a time, in order; the files of one module compile in
+parallel, so the gain grows with the number of sources per module. As in any
+parallel bmake, a command's error messages come out on standard output, among
+`--- target ---` lines. `bmake run` is never parallel: the program keeps your
+terminal and its own output.
 
 ## Quick start
 

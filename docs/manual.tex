@@ -623,6 +623,16 @@ $ cd hello.m
 $ make                    # builds just this one module
 \end{lstlisting}
 
+\subsection*{Parallel builds}
+
+\verb|bmake -j8| builds, tests and reports what \verb|bmake| does. Frameworks
+and modules are still built one at a time, in order; the source files of one
+module compile in parallel, so the gain grows with the number of sources per
+module. This is bmake's own jobs mode: a command's error messages come out on
+standard output, among \verb|--- target ---| lines, and a script that captures
+only standard error misses them. \verb|bmake run| is never parallel, so the
+program keeps the terminal and its own output.
+
 \section{Cleaning and Installing}
 
 \verb|make clean| removes \textbf{every} generated artifact for the

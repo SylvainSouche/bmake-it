@@ -129,7 +129,11 @@ SUBDIR_TESTMODS != . ${BMK_MKDIR:Q}/../scripts/bmk-names.sh; for _t in *.tst; do
 # FAIL_FAST=yes opts into stop-on-first-failure instead
 # (build-workspace-aggregation-req-v2, report-flag-uniform-trigger-v2).
 # ---------------------------------------------------------------------------
-all: _check_requires _create_fw_dirs _build_modules _aggregate _check_build_failures
+# .WAIT: under -j bmake would make these sources at once; each needs the one
+# before it, and the failure check has to run last (parallel-build-equals-serial-req).
+# Every all: and test: line that relies on its order says so this way.
+# @impl 0f87-6b30-ce7d-ded7
+all: _check_requires .WAIT _create_fw_dirs .WAIT _build_modules .WAIT _aggregate .WAIT _check_build_failures
 	@echo "===> framework ${_CURNAME} complete for ${OS_ARCH}"
 
 # requires-preflight-req: before any module is built, ask every module that
@@ -225,9 +229,12 @@ _check_build_failures:
 # @impl 7854-6ae3-0a48-eaaa
 # recipe-paths-quoted-req: as in mk.workspace.mk, a module name is decoded once into _mn.
 # @impl 0f87-6af0-c379-1630
+# Each module's line is a subshell: under -j the whole recipe is one shell, and a
+# skipped module's "exit 0" ended it, so the modules after it were never tried.
+# @impl 0f87-6b30-ce7d-ded7
 _build_modules:
 .for _m in ${SUBDIR_MODULES}
-	@. ${BMK_MKDIR:Q}/../scripts/bmk-names.sh; \
+	@( . ${BMK_MKDIR:Q}/../scripts/bmk-names.sh; \
 	_mn=${_m:${_BMK_DEC}:Q}; _fw=${.CURDIR:Q}; \
 	_rundir="$$_fw/$$_mn/${BUILD_ROOT}/runs/${RUN_ID}"; mkdir -p "$$_rundir"; \
 	_skip=""; _root=""; \
@@ -249,7 +256,7 @@ _build_modules:
 	rm -f "$$_rundir/build.skipped"; \
 	echo "===> building module $$_mn"; \
 	_rcfile=$$(mktemp); \
-	{ ${MAKE} -C "$$_mn" all copy-up \
+	{ ${_BMK_SUBMAKE} -C "$$_mn" all copy-up \
 		TARGET=${TARGET} TARGET_ARCH=${TARGET_ARCH} TOOLCHAIN=${TOOLCHAIN} \
 		BMK_MKDIR=${BMK_MKDIR:Q} PARENT_WS="${PARENT_WS}" SANITIZE="${SANITIZE}" FAIL_FAST="${FAIL_FAST}" RUN_ID="${RUN_ID}" \
 	  && echo 0 > "$$_rcfile" || echo $$? > "$$_rcfile"; } 2>&1 | tee "$$_rundir/build.log"; \
@@ -262,7 +269,7 @@ _build_modules:
 		if [ "${FAIL_FAST}" = "yes" ]; then exit 1; fi; \
 	fi; \
 	rm -rf "$$_fw/$$_mn/${BUILD_ROOT}/runs/latest"; \
-	cp -a "$$_rundir" "$$_fw/$$_mn/${BUILD_ROOT}/runs/latest"
+	cp -a "$$_rundir" "$$_fw/$$_mn/${BUILD_ROOT}/runs/latest" )
 .endfor
 # tst-modules-built-not-shipped-dec: .tst modules are built too, after every
 # .m module is built and copied up (they link its libraries), but with `all`
@@ -273,7 +280,7 @@ _build_modules:
 	@_mn=${_m:${_BMK_DEC}:Q}; _fw=${.CURDIR:Q}; \
 	_rundir="$$_fw/$$_mn/${BUILD_ROOT}/runs/${RUN_ID}"; mkdir -p "$$_rundir"; \
 	_rcfile=$$(mktemp); \
-	{ ${MAKE} -C "$$_mn" all \
+	{ ${_BMK_SUBMAKE} -C "$$_mn" all \
 		TARGET=${TARGET} TARGET_ARCH=${TARGET_ARCH} TOOLCHAIN=${TOOLCHAIN} \
 		BMK_MKDIR=${BMK_MKDIR:Q} PARENT_WS="${PARENT_WS}" SANITIZE="${SANITIZE}" FAIL_FAST="${FAIL_FAST}" RUN_ID="${RUN_ID}" \
 	  && echo 0 > "$$_rcfile" || echo $$? > "$$_rcfile"; } 2>&1 | tee "$$_rundir/build.log"; \
@@ -312,7 +319,7 @@ _build_modules:
 # `test` builds everything once itself and passes BMK_TEST_BUILT=yes.
 # @impl 0f87-6ac1-0a1e-c402
 .include "${BMK_MKDIR}/mk.crosstest.mk"
-test: _xtest_check _fw_test_build _run_tests _check_test_failures
+test: _xtest_check .WAIT _fw_test_build .WAIT _run_tests .WAIT _check_test_failures
 
 .if defined(BMK_TEST_BUILT) && ${BMK_TEST_BUILT} == "yes"
 _fw_test_build:
@@ -321,16 +328,17 @@ _fw_test_build:
 _fw_test_build: _fw_build_closure
 .endif
 
-_fw_build_closure: _check_requires _fw_build_prereqs _create_fw_dirs _build_modules _aggregate _check_build_failures
+_fw_build_closure: _check_requires .WAIT _fw_build_prereqs .WAIT _create_fw_dirs .WAIT _build_modules .WAIT _aggregate .WAIT _check_build_failures
 
 _fw_build_prereqs:
 .for _p in ${_PREREQS_E}
 	@if [ -f ${.CURDIR:Q}/../${_p:${_BMK_DEC}:Q}/makefile ]; then \
-		case " ${BMK_CLOSURE} " in *" ${_p} "*) exit 0 ;; esac; \
-		${MAKE} -C ${.CURDIR:Q}/../${_p:${_BMK_DEC}:Q} _fw_build_closure \
+		case " ${BMK_CLOSURE} " in *" ${_p} "*) ;; *) \
+		${_BMK_SUBMAKE} -C ${.CURDIR:Q}/../${_p:${_BMK_DEC}:Q} _fw_build_closure \
 			TARGET=${TARGET} TARGET_ARCH=${TARGET_ARCH} TOOLCHAIN=${TOOLCHAIN} \
 			BMK_MKDIR=${BMK_MKDIR:Q} PARENT_WS="${PARENT_WS}" SANITIZE="${SANITIZE}" FAIL_FAST="${FAIL_FAST}" \
-			RUN_ID="${RUN_ID}" BMK_CLOSURE="${BMK_CLOSURE} ${_CURNAME:${_BMK_ENCW}}" || exit 1; \
+			RUN_ID="${RUN_ID}" BMK_CLOSURE="${BMK_CLOSURE} ${_CURNAME:${_BMK_ENCW}}" || exit 1 ;; \
+		esac; \
 	fi
 .endfor
 
@@ -352,7 +360,7 @@ _run_tests:
 	if [ "$$_run" = yes ]; then \
 		_rundir=${.CURDIR:Q}/"$$_mn/${BUILD_ROOT}/runs/${RUN_ID}"; mkdir -p "$$_rundir"; \
 		_trc=0; \
-		${MAKE} -C "$$_mn" test \
+		${_BMK_SUBMAKE} -C "$$_mn" test \
 			TARGET=${TARGET} TARGET_ARCH=${TARGET_ARCH} TOOLCHAIN=${TOOLCHAIN} \
 			BMK_MKDIR=${BMK_MKDIR:Q} PARENT_WS="${PARENT_WS}" SANITIZE="${SANITIZE}" FAIL_FAST="${FAIL_FAST}" \
 			REPORT="${REPORT}" TEST="${TEST}" RUN_ID="${RUN_ID}" || _trc=$$?; \
@@ -445,7 +453,7 @@ copy-up: all
 # @impl 0f87-6b1a-8ca1-0e3b
 install:
 .for _m in ${SUBDIR_MODULES}
-	@${MAKE} -C ${_m:${_BMK_DEC}:Q} install \
+	@${_BMK_SUBMAKE} -C ${_m:${_BMK_DEC}:Q} install \
 		TARGET=${TARGET} TARGET_ARCH=${TARGET_ARCH} TOOLCHAIN=${TOOLCHAIN} \
 		BMK_MKDIR=${BMK_MKDIR:Q} PARENT_WS="${PARENT_WS}" \
 		DESTDIR=${DESTDIR:Q} PREFIX=${PREFIX:U/usr/local:Q} INSTALL_DEV=${INSTALL_DEV:Uno}
@@ -487,7 +495,7 @@ clean:
 	for _m in *.m *.tst; do \
 		[ -d "$$_m" ] || continue; \
 		if [ -f "$$_m/makefile" ]; then \
-			${MAKE} -C "$$_m" clean \
+			${_BMK_SUBMAKE} -C "$$_m" clean \
 				TARGET=${TARGET} TARGET_ARCH=${TARGET_ARCH} TOOLCHAIN=${TOOLCHAIN} \
 				${ABI:DABI=${ABI}} BMK_MKDIR=${BMK_MKDIR:Q} || true; \
 		elif bmk_is_leftover "$$_m"; then \

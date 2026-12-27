@@ -1,6 +1,6 @@
 .\" SPDX-License-Identifier: BSD-3-Clause
 .\" @impl 7854-6ae9-90fb-b9d5
-.Dd November 3, 2026
+.Dd December 27, 2026
 .Dt BMAKE-IT 7
 .Os
 .Sh NAME
@@ -102,6 +102,19 @@ sets it, and
 .Ev MANPATH
 for these pages, in your shell's startup file.
 .El
+.Sh PARALLEL BUILDS
+.Ql bmake -j8
+builds, tests and reports what
+.Ql bmake
+does.
+Frameworks and modules are still built one at a time, in order; the source
+files of one module compile in parallel.
+As in any parallel bmake, a command's error messages come out on standard
+output, among
+.Ql --- target ---
+lines.
+.Cm run
+is never parallel: the program keeps the terminal.
 .Sh FILES
 .Bl -tag -width "docs/spec/"
 .It Pa mk/
