@@ -1010,6 +1010,10 @@ _write_delayload:
 # <LIB>.lib (static or import library) and <LIB>.dll, the names link.exe
 # looks for and MSVC output carries (cases 47, 56 ... found none, 2026-10-27).
 # @impl 0f87-6a9a-b51c-b267
+# A package's files may be read-only (FreeBSD's base libraries are) and the copies
+# keep that mode: each file is copied once, over what an earlier staging left, and
+# a refused copy stops the staging.
+# @impl 0f87-6b31-231e-579c
 _IMPORT_LIB_GLOBS = lib${LIB}.*
 _IMPORT_LIB_NAMES = lib${LIB}.a, lib${LIB}.dll.a, lib${LIB}.so*, lib${LIB}.dylib
 _IMPORT_LIB_MSVC_CASE = *.a
@@ -1051,7 +1055,7 @@ _IMPORT_STAGE_DLL = for _f in "${_IMPORT_LIBDIR}/lib${LIB}.dll.a" "${_IMPORT_LIB
 				if [ -f "$$_d/$$_n" ]; then _dll=$$_d/$$_n; break; fi; \
 			done; \
 			if [ -n "$$_dll" ]; then \
-				cp -p "$$_dll" "${_LIBOUT_DIR}/$$_n"; echo "${_LIBOUT_DIR}/$$_n" >> "$$_out.tmp"; \
+				rm -f "${_LIBOUT_DIR}/$$_n"; cp -p "$$_dll" "${_LIBOUT_DIR}/$$_n" || exit 1; echo "${_LIBOUT_DIR}/$$_n" >> "$$_out.tmp"; \
 			else \
 				echo "note: IMPORT=${IMPORT}: $$(basename "$$_f") needs $$_n, which is neither in ${_IMPORT_LIBDIR} nor in ../bin: a program linking ${LIB} needs it on PATH to start"; \
 			fi; \
@@ -1075,7 +1079,7 @@ _stage_import:
 			_matched=no; \
 			for _f in "$$_d"/$$_h; do \
 				if [ -e "$$_f" ]; then \
-					cp -a "$$_f" ${_FWDIR:Q}/${BUILD_ROOT}/include/; \
+					cp -af "$$_f" ${_FWDIR:Q}/${BUILD_ROOT}/include/ || exit 1; \
 					echo ${_FWDIR:Q}/${BUILD_ROOT}/include/"$$(basename "$$_f")" >> "$$_out.tmp"; \
 					_matched=yes; \
 				fi; \
@@ -1118,13 +1122,15 @@ _stage_import:
 					_rb=$$(basename "$$_real"); \
 					case " $$_copied " in \
 						*" $$_rb "*) ;; \
-						*) rm -f "${_LIBOUT_DIR}/$$_rb"; cp -p "$$_real" "${_LIBOUT_DIR}/$$_rb"; _copied="$$_copied $$_rb"; echo "${_LIBOUT_DIR}/$$_rb" >> "$$_out.tmp" ;; \
+						*) rm -f "${_LIBOUT_DIR}/$$_rb"; cp -p "$$_real" "${_LIBOUT_DIR}/$$_rb" || exit 1; _copied="$$_copied $$_rb"; echo "${_LIBOUT_DIR}/$$_rb" >> "$$_out.tmp" ;; \
 					esac; \
 					if [ "$$_base" != "$$_rb" ]; then ln -sf "$$_rb" "${_LIBOUT_DIR}/$$_base"; echo "${_LIBOUT_DIR}/$$_base" >> "$$_out.tmp"; fi; \
 				fi; \
 			else \
-				cp -a "$$_f" "${_LIBOUT_DIR}/$$_base"; \
-				echo "${_LIBOUT_DIR}/$$_base" >> "$$_out.tmp"; \
+				case " $$_copied " in \
+					*" $$_base "*) ;; \
+					*) rm -f "${_LIBOUT_DIR}/$$_base"; cp -a "$$_f" "${_LIBOUT_DIR}/$$_base" || exit 1; _copied="$$_copied $$_base"; echo "${_LIBOUT_DIR}/$$_base" >> "$$_out.tmp" ;; \
+				esac; \
 			fi; \
 		done; \
 		if [ "$$_found" = no ]; then \
@@ -1485,7 +1491,7 @@ _stage_fetch_headers:
 		_found=no; \
 		for _d in ${_IMPORT_WRKSRC:Q} ${_IMPORT_WRKSRC:Q}/include; do \
 			if [ -e "$$_d/$$_h" ]; then \
-				cp -a "$$_d/$$_h" ${_FWDIR:Q}/${BUILD_ROOT}/include/; \
+				cp -af "$$_d/$$_h" ${_FWDIR:Q}/${BUILD_ROOT}/include/ || exit 1; \
 				echo ${_FWDIR:Q}/${BUILD_ROOT}/include/"$$(basename "$$_h")" >> "$$_out.tmp"; \
 				echo "===> staged header $$_h from $$_d"; \
 				_found=yes; \

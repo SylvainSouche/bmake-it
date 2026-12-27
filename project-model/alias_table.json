@@ -1877,6 +1877,12 @@
     "status": "verified",
     "type": "impl"
   },
+  "impl-import-staging-read-only": {
+    "active": true,
+    "id": "0f87-6b31-231e-579c",
+    "status": "verified",
+    "type": "impl"
+  },
   "impl-import-staging-symlink-fix": {
     "active": true,
     "id": "0f87-6ab6-60c6-d25a",
@@ -2446,6 +2452,12 @@
     "id": "7854-6adf-d512-94f5",
     "status": "confirmed",
     "type": "req"
+  },
+  "import-read-only-copy-refused-obs": {
+    "active": true,
+    "id": "0f87-6b31-2318-52a9",
+    "status": "recorded",
+    "type": "obs"
   },
   "import-resolution-cache-dec": {
     "active": true,
