@@ -140,12 +140,9 @@ must never block cleaning a module or asking for help.
   `LIBS=`/`CFLAGS+=`/`FETCH_BUILD_CMD=` is still responsible for
   actually finding and using the prerequisite — `REQUIRES=` only
   guarantees it's there before that happens.
-- **Does not resolve a cross-compiled target's own sysroot.** The check
-  runs against the *host's* own `pkg-config`/`PATH`, the same as
-  `IMPORT=pkg:`'s own non-cross-aware fallback path. For a genuinely
-  cross-compiled build, "is this installed on the build host" is often
-  the wrong question — out of scope here, matching this project's
-  already-deferred cross-sysroot package resolution story.
+- **In a cross build**, a `pkg-config` name is looked for in the target's
+  sysroot, as `IMPORT=pkg:` is (`25-imported-libraries.md`; test case 100). A
+  program found by `command -v` is one of the build host.
 - **Does not version-check.** `pkg-config --exists <name>` succeeds
   regardless of version; there is no `REQUIRES=proj>=7` syntax.
 - **Does not know how to install anything.** The error names what's

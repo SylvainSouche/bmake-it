@@ -240,7 +240,9 @@ _INST_STAGE = ${BUILD_ROOT}/inst
 _INST_RPATH_PROG = -Wl,-rpath,@executable_path/../lib
 _INST_RPATH_LIB  = -Wl,-rpath,@loader_path
 .else
-_INST_RPATH_PROG = -Wl,-z,origin -Wl,-rpath,\$$ORIGIN/../lib
+# For a bundle, DT_RPATH rather than DT_RUNPATH: only DT_RPATH is also searched
+# for what the carried libraries load in turn.
+_INST_RPATH_PROG = -Wl,-z,origin -Wl,-rpath,\$$ORIGIN/../lib ${_BMK_BUNDLE:D-Wl,--disable-new-dtags}
 _INST_RPATH_LIB  = -Wl,-z,origin -Wl,-rpath,\$$ORIGIN
 .endif
 
@@ -719,6 +721,64 @@ _BMK_SUBMAKE = MAKEFLAGS=$$(printf '%s\n' "$$MAKEFLAGS" | sed 's/ -J [-0-9]*,[-0
 .MAIN: all
 
 # ---------------------------------------------------------------------------
+# bundle: install, then carry into the installed tree every third-party library
+# its programs load, so it runs on a machine without them
+# (bundle-target-adds-third-party-runtime-req; scripts/bundle-runtime.sh). It
+# changes every program and library under DESTDIR+PREFIX, hence DESTDIR, a
+# staging directory, is required. The libraries are looked for in the build's
+# own lib/ and bin/: here, in the workspace above and in each PARENT_WS.
+# A tree using Qt also gets Qt's plugins; on macOS it becomes an application,
+# APP_NAME.app (APP_PROGRAM, APP_ID, APP_VERSION, APP_ICON describe it).
+# @impl 0f87-6b30-fe63-1b5e
+# ---------------------------------------------------------------------------
+.if make(bundle)
+.MAKEFLAGS: _BMK_BUNDLE=yes
+.endif
+.if ${TARGET} == "macos" || ${TARGET} == "win" || ${TARGET} == "linux"
+_BUNDLE_PLATFORM = ${TARGET}
+.else
+_BUNDLE_PLATFORM = bsd
+.endif
+
+bundle: _bundle_check .WAIT install .WAIT _bundle_runtime
+
+# refused before anything is installed
+_bundle_check:
+	@case x${DESTDIR:Q} in \
+		x/*[!/]*) ;; \
+		*) echo "error: bmake bundle needs DESTDIR=<absolute staging directory>: it changes every program and library under DESTDIR+PREFIX" >&2; exit 1 ;; \
+	esac
+.if ${_BUNDLE_PLATFORM} == "macos"
+	@[ "$$(uname -s)" = Darwin ] || { echo "error: bmake bundle makes a macOS bundle on macOS only (install_name_tool, codesign)" >&2; exit 1; }
+.elif ${_BUNDLE_PLATFORM} != "win" && ${BMK_IS_NATIVE_BUILD} != "yes"
+	@echo "error: bmake bundle cannot bundle ${OS_ARCH} from this machine: it asks the system's own loader (ldd) what a program loads -- run it on a ${TARGET} ${TARGET_ARCH} machine" >&2; exit 1
+.endif
+
+_bundle_runtime:
+	@_d=${.CURDIR:Q}; _ws=""; \
+	while :; do \
+		if [ -f "$$_d/makefile" ] && grep -q 'mk\.workspace\.mk' "$$_d/makefile" 2>/dev/null; then _ws=$$_d; break; fi; \
+		_up=$$(dirname "$$_d"); [ "$$_up" = "$$_d" ] && break; _d=$$_up; \
+	done; \
+	. ${BMK_MKDIR:Q}/../scripts/bmk-names.sh; \
+	set -- ${.CURDIR:Q}/${LIBDIR_LOCAL} ${.CURDIR:Q}/${BINDIR_LOCAL}; \
+	if [ -n "$$_ws" ]; then \
+		set -- "$$@" "$$_ws/${LIBDIR_LOCAL}" "$$_ws/${BINDIR_LOCAL}"; \
+		for _pw in $$(${MAKE} -C "$$_ws" -V '$${_PARENT_WS_E}' TARGET=${TARGET} TARGET_ARCH=${TARGET_ARCH} TOOLCHAIN=${TOOLCHAIN} ${ABI:DABI=${ABI}}); do \
+			_p=$$(bmk_dec "$$_pw"); set -- "$$@" "$$_p/${LIBDIR_LOCAL}" "$$_p/${BINDIR_LOCAL}"; \
+		done; \
+	fi; \
+	for _m in ${_RUN_MINGW_BIN}; do set -- "$$@" "$$_m"; done; \
+	_icon=${APP_ICON:U:Q}; case $$_icon in ""|/*) ;; *) _icon=${.CURDIR:Q}/$$_icon ;; esac; \
+	BUNDLE_LIBS=${BUNDLE_LIBS:U:Q} BUNDLE_SYSTEM_LIBS=${BUNDLE_SYSTEM_LIBS:U:Q} \
+	BMK_MSVC_BIN=${BMK_MSVC_BIN:U:Q} BMK_BUNDLE_RECORD=${.CURDIR:Q}/${BUILD_ROOT}/.bundle-carried \
+	APP_NAME=${APP_NAME:U:Q} APP_PROGRAM=${APP_PROGRAM:U:Q} APP_ID=${APP_ID:U:Q} APP_VERSION=${APP_VERSION:U:Q} APP_ICON="$$_icon" \
+	BMK_QT_PREFIX=${QT_PREFIX:U:Q} BMK_QT_PLUGINS=${QT_PLUGINS_DIR:U:Q} BMK_MACDEPLOYQT=${BMK_MACDEPLOYQT:U:Q} \
+		sh ${BMK_MKDIR:Q}/../scripts/bundle-runtime.sh ${_BUNDLE_PLATFORM} ${_INST_DEST:Q} "$$@"
+
+.PHONY: bundle _bundle_check _bundle_runtime
+
+# ---------------------------------------------------------------------------
 # run: convenience target (REQ-run-target-req / REQ-run-target-any-workspace-dir-req)
 # Defined here (not in mk.workspace.mk) so it is reachable from a bmake
 # invoked in ANY role's directory -- framework, module, or workspace itself --
@@ -765,7 +825,7 @@ _RUN_LDPATH_VAR = LD_LIBRARY_PATH
 # @impl 7854-6ad1-437f-70a7
 # @impl 7854-6ae8-7be4-0b3e
 _RUN_MINGW_BIN =
-.if (make(run) || make(test)) && ${_BMK_WIN_MINGW} == "yes"
+.if (make(run) || make(test) || make(bundle)) && ${_BMK_WIN_MINGW} == "yes"
 .  if !empty(BMK_MINGW_SYSROOT)
 _RUN_MINGW_CAND = ${BMK_MINGW_SYSROOT}/bin
 .  else

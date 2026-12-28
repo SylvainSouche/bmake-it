@@ -1,7 +1,7 @@
 Bmake It — 95: Installation and Packaging
 
-Status: DRAFT, 2026-12-10. `bmake install` (relocatable) implemented; `bmake bundle`
-and the per-format packaging targets are decided, not implemented.
+Status: DRAFT, 2026-12-27. `bmake install` (relocatable) and `bmake bundle` (Qt
+included) implemented; the per-format packaging targets are decided, not implemented.
 
 ## Who the packages are for
 
@@ -59,15 +59,99 @@ to `/usr/local`.
 
 Test: case 123 (and the end of case 119, for a Qt program with translations).
 
-## `bmake bundle` (decided, not implemented)
+## `bmake bundle`
 
-`bundle-target-adds-third-party-runtime-req`: what `install` does, plus the
-third-party runtime the programs load, so the tree runs on a machine without them:
-the mingw runtime DLLs (`libstdc++-6.dll`, `libgcc_s_seh-1.dll`,
-`libwinpthread-1.dll`) or MSVC's (`vcruntime140.dll`, `msvcp140.dll`, which may be
-copied next to the program), imported shared libraries, and Qt — `macdeployqt` on
-macOS (into a `.app`), `windeployqt` on Windows (DLLs and the `platforms/` plugin),
-copying on Linux. This also closes `install-packaging-runtime-distributables-obs`.
+`bmake bundle DESTDIR=<absolute staging directory> PREFIX=<prefix>`, from a workspace,
+a framework or a module (`bundle-target-adds-third-party-runtime-req`): `install`, then
+every library the installed programs and libraries load that the system does not
+provide is copied beside them, so the tree runs on a machine without them. It takes
+what `install` takes (`INSTALL_DEV=yes` too) and builds nothing.
+
+- **A staging directory is required.** It reads and may change every program and
+  shared library under `DESTDIR` + `PREFIX`, so without `DESTDIR` it is refused
+  before anything is installed.
+- **What is looked at.** The import list of each program and library, followed from
+  library to library (`scripts/bundle-runtime.sh`). A library opened at run time
+  (`dlopen`, a plugin) is in no import list and is **not** carried; nor are data files
+  a library expects elsewhere on the system.
+
+  | | How the list is read | Left to the system | Carried into | Then |
+  |---|---|---|---|---|
+  | macOS | `otool` | `/usr/lib`, `/System` | `lib/` | references become `@rpath/<name>`, other run paths are removed, ad-hoc signed again |
+  | FreeBSD, NetBSD | `ldd` | the base system's `/lib`, `/usr/lib`; the graphics drivers' libraries (GL, EGL, DRM, GBM, Vulkan) | `lib/` | |
+  | Linux | `ldd` | the C library, the compiler runtime (`libgcc_s`, `libstdc++`), the graphics, font, windowing and sound libraries that must match the machine | `lib/` | |
+  | Windows | `objdump -p` | what Windows' own system directory has | `bin/` | |
+
+- **Windows runtimes.** The mingw runtime DLLs, and `cygwin1.dll` for `ABI=cygwin`,
+  are carried. MSVC output links its runtime into the program, so there is nothing to
+  carry; a project compiling with `/MD` gets `vcruntime140.dll`, from the redistributable
+  directory of the compiler used. The Universal C Runtime is Windows' own.
+- **Cygwin bundles are for machines without Cygwin.** Started from a Cygwin shell, a
+  program with its own `cygwin1.dll` beside it fails (exit 127, no message); from
+  Windows itself it runs.
+- **ELF run paths.** For a bundle the programs are linked with `DT_RPATH`
+  (`--disable-new-dtags`), which is also searched for what a carried library loads in
+  turn, and the `$ORIGIN` run paths come first, so the carried copies are the ones
+  used; `install` alone leaves the linker's default. A carried library whose own run
+  path does not lead to the tree needs `patchelf`; without it `bundle` says so and
+  fails. That happens to a workspace library when bundling from a module (the other
+  modules' libraries keep the run path of their build), and on Debian to any Qt
+  program that loads QtNetwork, whose `libproxy` has a run path of its own.
+- **NetBSD** looks for what a library loads on that library's own run path only, never
+  the program's. A carried library that loads another carried library therefore needs
+  `$ORIGIN` in its own run path: a package built without it needs `patchelf`, and
+  without `patchelf` `bundle` says so and fails.
+- **Cross targets.** `ldd` asks the machine's own loader, so an ELF target this machine
+  cannot run is refused before installing; a macOS bundle is made on macOS.
+- **Choosing.** `BUNDLE_SYSTEM_LIBS=` (shell patterns over file names) leaves more to
+  the system; `BUNDLE_LIBS=` carries a library the defaults would leave.
+- **Again.** What was carried, and from where, is recorded in
+  `build/<KEY>/.bundle-carried`; a later run copies it from there again, so an updated
+  dependency replaces the old copy. A dependency that is no longer loaded stays until
+  the staging directory is emptied.
+- **Licences** of what is carried are the publisher's to honour; `bundle` adds no
+  licence files. For Qt under the LGPL that includes letting the user replace it.
+
+### Qt
+
+A tree in which something loads Qt also gets what Qt opens by itself, its plugins.
+`BUNDLE_SYSTEM_LIBS='Qt* libQt*'` leaves Qt to the system instead.
+
+- **macOS: an application.** The tree becomes `<name>.app`: programs in
+  `Contents/MacOS`, libraries in `Contents/Frameworks`, `share/` in
+  `Contents/share`, translations in `Contents/Resources` (with a link where the
+  program looks for them). `macdeployqt`, the one of the Qt the program was linked
+  with (`BMK_MACDEPLOYQT=` names another), copies the frameworks and plugins;
+  `bundle` writes `qt.conf` (MacPorts' `macdeployqt` does not), removes run paths
+  that lead back into the machine, and ad-hoc signs the application. A project's
+  `include/` and static libraries (`INSTALL_DEV=yes`) stay outside it.
+
+  | Variable | Meaning | Default |
+  |---|---|---|
+  | `APP_PROGRAM` | the program the application starts | the only one, or the only one using Qt; otherwise required |
+  | `APP_NAME` | the application's name | `APP_PROGRAM` |
+  | `APP_ID` | bundle identifier | `local.<APP_NAME>` |
+  | `APP_VERSION` | version | `1.0` |
+  | `APP_ICON` | an `.icns` file | none |
+
+- **Windows.** `windeployqt` of the kit named by `QT_PREFIX=` puts Qt's DLLs, plugins
+  and translations beside the programs, told whether the build is release or debug
+  (it can take an MSVC release program for a debug one). The compiler's runtime comes
+  from the compiler used, not from the kit.
+- **Linux and BSD.** The Qt libraries are carried like any others; the plugins for the
+  Qt modules in use are copied to `lib/plugins/`, with `bin/qt.conf` naming them.
+  `QT_PLUGINS_DIR=` says where they are when they are not beside Qt's libraries. The
+  GTK platform theme is left out (it brings in all of GTK), and so is a plugin whose
+  libraries are not on the build machine; both are Qt's to do without. Qt's own
+  translations are not copied. On a machine without the fontconfig configuration of
+  the build machine's prefix, a carried fontconfig finds no fonts.
+
+Test: case 128 (libraries) and case 129 (a Qt program: platform plugin, translation,
+image format plugin, TLS, nothing loaded from outside the tree), on macOS, FreeBSD and
+Linux (Debian, with `patchelf`) and Windows (mingw and MSVC; case 128 also Cygwin).
+On NetBSD (arm64 and amd64) case 128 runs without `patchelf`: the refusal above, then a
+package that looks beside itself; NetBSD with `patchelf`, and Qt there, are untried. No Qt
+bundle has yet been tried on a machine without Qt.
 
 ## Solutions by operating system
 

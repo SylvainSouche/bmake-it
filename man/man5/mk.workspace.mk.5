@@ -1,5 +1,5 @@
 .\" SPDX-License-Identifier: BSD-3-Clause
-.Dd November 3, 2026
+.Dd December 28, 2026
 .Dt MK.WORKSPACE.MK 5
 .Os
 .Sh NAME
@@ -109,6 +109,45 @@ so the installed tree can be moved; on Windows the DLLs go into
 next to the programs.
 Build-internal files are never installed.
 It does not build first.
+.It Cm bundle
+.Cm install ,
+then copy beside the installed programs every library they load that the system
+does not provide, so the tree runs on a machine without them.
+.Va DESTDIR
+must be an absolute staging directory: the programs and libraries under
+.Va DESTDIR Ns Va PREFIX
+are read and may be changed.
+.Va BUNDLE_SYSTEM_LIBS
+(shell patterns over file names) leaves more libraries to the system, and
+.Va BUNDLE_LIBS
+carries ones it would leave.
+A library the program opens itself at run time is not found.
+A Qt program also gets Qt's plugins; on macOS the tree becomes an application,
+.Pa name.app ,
+described by
+.Va APP_PROGRAM
+(the program it starts, required when several use Qt),
+.Va APP_NAME ,
+.Va APP_ID ,
+.Va APP_VERSION
+and
+.Va APP_ICON .
+It is made with the
+.Xr macdeployqt 1
+of the Qt the program was linked with;
+.Va BMK_MACDEPLOYQT
+names another.
+On Windows
+.Va QT_PREFIX
+names the kit whose
+.Xr windeployqt 1
+is used; elsewhere
+.Va QT_PLUGINS_DIR
+names Qt's plugins when they are not found beside its libraries.
+.Va BUNDLE_SYSTEM_LIBS Ns = Ns Qq Li "Qt* libQt*"
+leaves Qt to the system instead.
+.Cm bundle
+also works from a framework or module directory.
 .It Cm add-parent
 Append
 .Va WS
@@ -139,6 +178,7 @@ PARENT_WS=/work/base-ws
 .Ed
 .Pp
 .Dl $ bmake install DESTDIR=/tmp/stage PREFIX=/opt/demo
+.Dl $ bmake bundle DESTDIR=/tmp/stage PREFIX=/opt/demo
 .Sh DIAGNOSTICS
 .Bl -diag
 .It framework build order could not be determined

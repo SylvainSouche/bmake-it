@@ -30,6 +30,8 @@ help:
 	@echo "  install        Install programs, shared libraries (relinked with"
 	@echo "                 relative run paths), translations and share/ into"
 	@echo "                 DESTDIR+PREFIX (does NOT build first)"
+	@echo "  bundle         install, plus the third-party libraries the programs"
+	@echo "                 load, so the tree runs without them (needs DESTDIR=)"
 	@echo "  docs           Generate every framework's Doxygen docs (PREREQS"
 	@echo "                 order) plus a workspace landing page"
 	@echo "  add-parent     Append WS=<abs-path> to PARENT_WS= in makefile"

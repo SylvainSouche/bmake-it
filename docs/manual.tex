@@ -7,6 +7,8 @@
 \usepackage{parskip}
 \usepackage{enumitem}
 \usepackage{longtable}
+\usepackage{array}
+\setlength{\emergencystretch}{3em}
 \usepackage{booktabs}
 \usepackage{seqsplit}
 \usepackage{tocloft}
@@ -22,6 +24,8 @@
   frame=single,
   framesep=3pt,
   columns=fullflexible,
+  keepspaces=true,
+  showstringspaces=false,
   backgroundcolor=\color{black!3}
 }
 
@@ -32,7 +36,7 @@
 }
 
 \title{\textbf{Bmake It}\\[0.3em]\large A BSD-Make-Based Cross-Platform Build System\\[0.3em]\normalsize Package Documentation}
-\author{Draft v2}
+\author{Draft v3}
 \date{\today}
 
 \newcommand{\reqfoot}[1]{\footnote{\footnotesize\seqsplit{#1}}}
@@ -53,9 +57,10 @@ decision, or constraint alias from the project's discovery-driven
 design record (\texttt{project-model/}) that established it, so any
 statement here can be traced back to its origin and rationale.
 
-This is a \emph{draft} document, written while the design is still
-being finalized; sections marked \textbf{[open]} describe areas where
-the underlying design is intentionally still undecided or deferred.
+This is a \emph{draft} document. It describes what is implemented;
+what is designed but not built is said to be so. The man pages
+(\verb|man bmake-it|) are the short reference, and the chapters of
+\verb|docs/spec/| carry the full rules with their requirements.
 \end{abstract}
 
 \tableofcontents
@@ -103,9 +108,9 @@ equivalent.} This shows up consistently:
 \begin{itemize}
 \item Target selection reuses BSD make's own \verb|TARGET=|/\verb|TARGET_ARCH=|
   convention rather than inventing new names\reqfoot{REQ-target-arch-toolchain-selection-is-custom-req}.
-\item Installation reuses \verb|DESTDIR| unchanged; \verb|PREFIX|, it
-  turns out, is not actually a native BSD make concept at all (see
-  Section~\ref{sec:validation})\reqfoot{REQ-prefix-is-new-not-reused-req}.
+\item Installation reuses \verb|DESTDIR| unchanged; \verb|PREFIX| is
+  \texttt{Bmake It}'s own, since plain \verb|bsd.prog.mk| has
+  none\reqfoot{REQ-prefix-is-new-not-reused-req}.
 \item Compile and link flags (\verb|CFLAGS|, \verb|CXXFLAGS|,
   \verb|LDFLAGS|, \verb|YFLAGS|, \verb|LFLAGS|) are the ordinary BSD
   make variables, extended via \verb|+=| — no wrapper macros the way
@@ -113,8 +118,8 @@ equivalent.} This shows up consistently:
   names\reqfoot{REQ-flags-reuse-bsd-native-vars-req}.
 \item Debug-vs-release is controlled via BSD make's own
   \verb|DEBUG_FLAGS|, not a new \verb!MODE=debug|release! abstraction\reqfoot{REQ-debug-release-via-native-bsd-flags-req}.
-\item Shared-library versioning reuses \verb|SHLIB_MAJOR|/\verb|SHLIB_MINOR|
-  directly from real \verb|bsd.lib.mk|\reqfoot{REQ-shlib-major-minor-cross-platform-emission-req}.
+\item Shared-library versioning reuses the name \verb|SHLIB_MAJOR|
+  from real \verb|bsd.lib.mk|\reqfoot{REQ-shlib-major-minor-cross-platform-emission-req}.
 \item The final link driver is chosen the same way real
   \verb|bsd.init.mk| chooses its internal \verb|_CCLINK| — \verb|${CXX}|
   when the module has a C++ source, \verb|${CC}| otherwise — reimplemented
@@ -132,22 +137,15 @@ toolchain bundle selection, and the one link-driver case
 \verb|SRCS|-based auto-detection cannot see (a C-only module linking a
 static C++ library)\reqfoot{REQ-uniform-makefile-filename-req}.
 
-\textbf{This reuse-first philosophy has real, tested limits.} An
-empirical validation pass against real FreeBSD \verb|share/mk| and a
-portable \texttt{bmake} binary found that several assumed
-``native reuse'' cases were actually wrong: \verb|LIB_SHARED| has no
-native BSD-make equivalent at all (real \verb|bsd.lib.mk| builds a
-static archive whenever \verb|LIB| is set, and \emph{additionally}
-builds a shared library only if \verb|SHLIB_MAJOR| is
-present)\reqfoot{REQ-lib-shared-is-new-not-reused-req}, \verb|PREFIX|
-does not exist in \verb|bsd.prog.mk|/\verb|bsd.lib.mk| at
-all\reqfoot{REQ-prefix-is-new-not-reused-req}, and
-\verb|TARGET|/\verb|TARGET_ARCH| have no effect whatsoever without
-FreeBSD's full base-system build machinery, which a standalone project
-does not have\reqfoot{REQ-target-arch-toolchain-selection-is-custom-req}.
-These corrections are described in Section~\ref{sec:validation} and
-are already reflected in the macro reference in
-Chapter~\ref{ch:advanced}.
+\textbf{This reuse-first philosophy has real, tested limits.} Testing
+against real FreeBSD \verb|share/mk| showed that several assumed
+``native'' mechanisms were not: there is no \verb|LIB_SHARED| toggle,
+no \verb|PREFIX|, and \verb|TARGET|/\verb|TARGET_ARCH| do nothing
+without FreeBSD's whole base-system
+build\reqfoot{REQ-lib-shared-is-new-not-reused-req, REQ-prefix-is-new-not-reused-req, REQ-target-arch-toolchain-selection-is-custom-req}.
+\texttt{Bmake It} therefore includes no \verb|bsd.*.mk| file: its role
+files carry their own explicit rules. The account of what was tested is
+in \verb|docs/spec/60-bsd-make-validation-plan.md|.
 
 \section{The Domain Model}
 \label{sec:domain-model}
@@ -187,33 +185,26 @@ Chapter~\ref{ch:advanced}.
 \label{sec:platform-scope}
 
 \textbf{Languages}: C, C++, and lex/yacc grammar sources. Java,
-Fortran, IDL, and Express — all supported by real \texttt{mkmk} — are
-explicitly out of scope for now\reqfoot{REQ-supported-languages}.
+Fortran, IDL, and Express --- all supported by real \texttt{mkmk} --- are
+out of scope\reqfoot{REQ-supported-languages}. Qt is a C++ toolkit, so
+Qt applications are inside that scope (Chapter~\ref{ch:qt}).
 
-\textbf{Hosts}: macOS (via MacPorts), Linux, and the \texttt{*BSD}
-family\reqfoot{CON-cross-platform-targets}, plus Cygwin and WSL treated
-as \texttt{*NIX}-like build hosts (WSL is, for build purposes, simply
-Linux; no native MSVC toolchain is required)\reqfoot{REQ-windows-hosts-cygwin-wsl}.
-
-\textbf{Phase 1} — the concrete, currently-targeted scope — is exactly
-four build targets\reqfoot{REQ-phase1-concrete-targets}:
+\textbf{Systems}, as build hosts and as targets:
 \begin{center}
-\begin{tabular}{ll}
+\begin{tabular}{llp{0.47\textwidth}}
 \toprule
-Target key & Meaning \\
+System & \verb|TARGET| & Notes \\
 \midrule
-\verb|macos-arm64| & macOS, Apple Silicon, LLVM (default toolchain) \\
-\verb|macos-arm64-gcc| & macOS, Apple Silicon, GCC \\
-\verb|freebsd-amd64| & FreeBSD, x86-64, LLVM (default toolchain) \\
-\verb|freebsd-amd64-gcc| & FreeBSD, x86-64, GCC \\
+macOS & \verb|macos| & \verb|arm64|; MacPorts, Homebrew or pkgsrc toolchains \\
+Linux & \verb|linux| & glibc and musl; \verb|amd64| and \verb|arm64| \\
+FreeBSD & \verb|freebsd| & \verb|amd64| and \verb|arm64| \\
+NetBSD & \verb|netbsd| & \verb|amd64| and \verb|arm64| \\
+Windows & \verb|win| & built from a Cygwin shell: Cygwin, mingw-w64 or MSVC output \\
 \bottomrule
 \end{tabular}
 \end{center}
-
-Everything outside this set — OpenBSD/NetBSD, per-distribution Linux
-labeling, kernel-level or Darwin/XNU development, macOS \texttt{.app}
-bundle output, the exact \texttt{win} ABI story (MinGW vs.\ Cygwin vs.\
-MSVC), musl libc — is deliberately deferred, not designed against yet\reqfoot{REQ-userland-only-scope}.
+OpenBSD is not covered. Kernel modules and drivers are out of
+scope\reqfoot{REQ-userland-only-scope}.
 
 %===============================================================
 \chapter{Setting Up}
@@ -247,7 +238,9 @@ Section~\ref{sec:platform-scope}.
   for grammar sources; \texttt{curl} or the system's own downloader,
   \texttt{tar}, \texttt{unzip} and \texttt{patch} for fetched sources;
   \texttt{doxygen} for \verb|bmake docs|; ATF (\texttt{atf-c},
-  \texttt{atf-c++}, \texttt{atf-sh}) and Kyua for \verb|bmake test|. A
+  \texttt{atf-c++}, \texttt{atf-sh}) and Kyua for \verb|bmake test|;
+  Qt~6 for Qt modules (Chapter~\ref{ch:qt}); on Linux and the BSDs,
+  \texttt{patchelf} for some bundles (Chapter~\ref{ch:install}). A
   missing tool is reported by name when a module needs it, never
   assumed.
 \end{description}
@@ -316,6 +309,20 @@ $ sh tests/harness/provision/build-atf-kyua.sh
 \texttt{Bmake It} finds ATF next to the Kyua it
 runs\reqfoot{REQ-atf-from-kyua-prefix-req}.
 
+\subsection*{Qt, when a project uses it}
+\begin{center}
+\begin{tabular}{ll}
+\toprule
+Host & Qt 6 comes from \\
+\midrule
+macOS (MacPorts) & \verb|port install qt6-qtbase qt6-qttools| \\
+Debian, Ubuntu & \verb|apt install qt6-base-dev qt6-base-dev-tools qt6-l10n-tools| \\
+FreeBSD & \verb|pkg install qt6-base qt6-tools| \\
+Windows & an unpacked Qt kit from qt.io, named by \verb|QT_PREFIX| \\
+\bottomrule
+\end{tabular}
+\end{center}
+
 \section{Pointing Your Make at Bmake It}
 \label{sec:install-env}
 
@@ -345,8 +352,8 @@ PARENT_WS=
 \label{sec:setup-verify}
 
 Build and run the bundled example, then run \texttt{Bmake It}'s own
-test suite (about a hundred small workspaces exercising every feature;
-about one to two minutes on a fast host):
+test suite (about 130 small workspaces exercising every feature; some
+minutes, longer where Qt is installed):
 \begin{lstlisting}[language=bash]
 $ cd /path/to/bmake-it/examples/myworkspace
 $ bmake && bmake run PROGRAM=hello
@@ -392,9 +399,12 @@ $ bmake run PROGRAM=hello            # run a built program, environment set
 Hello, Bmake It!
 $ bmake run PROGRAM=bash             # an interactive shell in that environment
 $ bmake help                         # the targets and variables valid here
+$ bmake test                         # build and run the tests (Testing)
+$ bmake docs                         # Doxygen output
 $ bmake clean                        # remove this host's build output
 $ bmake clean TARGET=all             # remove every target's build output
 $ bmake install DESTDIR=/tmp/stage PREFIX=/usr/local
+$ bmake bundle  DESTDIR=/tmp/stage PREFIX=/usr/local   # with its libraries
 \end{lstlisting}
 \begin{itemize}
 \item \verb|bmake| builds each module completely, in dependency order,
@@ -412,9 +422,10 @@ $ bmake install DESTDIR=/tmp/stage PREFIX=/usr/local
   which you call the programs you just built by name; your shell's
   start-up files still run, and cannot undo the build
   environment\reqfoot{REQ-run-shell-keeps-environment-req}.
-\item \verb|install| copies an already-built target's \verb|bin/|,
-  \verb|lib/| and \verb|share/| under \verb|$(DESTDIR)$(PREFIX)|; it
-  refuses to run on a target that has not been built.
+\item \verb|install| puts an already-built target's programs,
+  libraries and \verb|share/| under \verb|$(DESTDIR)$(PREFIX)|; it
+  refuses to run on a target that has not been built
+  (Chapter~\ref{ch:install}).
 \end{itemize}
 
 \section{What a Build Leaves Behind}
@@ -438,15 +449,25 @@ A module is a directory named \verb|<name>.m| inside a framework, with a
 \verb|makefile| and a \verb|src/| directory; it is found automatically.
 A library and a program that uses it:
 \begin{lstlisting}[language=bmake]
-# Hello/libgreet.m/makefile           # Hello/hello.m/makefile
-LIB=greet                             PROG=hello
-.include "mk.lib.mk"                  LIBS=greet
-                                      .include "mk.prog.mk"
+# Hello/libgreet.m/makefile
+LIB=greet
+.include "mk.lib.mk"
+\end{lstlisting}
+\begin{lstlisting}[language=bmake]
+# Hello/hello.m/makefile
+PROG=hello
+LIBS=greet
+.include "mk.prog.mk"
 \end{lstlisting}
 Sources in \verb|src/| are picked up without being listed. \verb|LIBS=|
 names the libraries to link, and orders the build; headers come from
 the include directories described in Section~\ref{sec:headers}.
 The following sections describe each level in detail.
+
+In a module, \verb|bmake copy-up| builds it and copies the result into
+its framework, so that the modules elsewhere in the framework see the
+new one. \verb|add-prereq| and \verb|add-parent|
+(Section~\ref{sec:convenience}) write a prerequisite into a makefile.
 
 \section{Directory Layout at a Glance}
 
@@ -458,7 +479,7 @@ BSD make's own \verb|bsd.prog.mk|/\verb|bsd.lib.mk| work\reqfoot{REQ-uniform-mak
 \begin{center}
 \begin{tabular}{lll}
 \toprule
-Level & Makefile contents (first line) & Key macro(s) \\
+Level & Makefile ends with & Key macro(s) \\
 \midrule
 Workspace & \verb|.include <mk.workspace.mk>| & \verb|PARENT_WS=| \\
 Framework & \verb|.include <mk.framework.mk>| & \verb|PREREQS=| \\
@@ -470,11 +491,13 @@ Module (library) & \verb|.include <mk.lib.mk>| & \verb|LIB=|, \verb|LIB_SHARED=|
 
 \section{Creating a Workspace}
 
-A workspace is just a directory containing a \verb|makefile|:
+A workspace is just a directory containing a \verb|makefile|. In every
+makefile, \textbf{set the variables first and} \verb|.include| \textbf{last}: a
+variable set after the \verb|.include| may not be seen.
 
 \begin{lstlisting}[language=bmake]
-.include <mk.workspace.mk>
 PARENT_WS=/abs/path/to/parent-ws-1 /abs/path/to/parent-ws-2
+.include <mk.workspace.mk>
 \end{lstlisting}
 
 \verb|PARENT_WS| is an ordered, space-delimited list of \textbf{absolute}
@@ -493,8 +516,8 @@ A framework is a directory (any name — no special suffix, unlike
 modules) containing its own \verb|makefile|:
 
 \begin{lstlisting}[language=bmake]
-.include <mk.framework.mk>
 PREREQS=System
+.include <mk.framework.mk>
 \end{lstlisting}
 
 \verb|PREREQS=| is \textbf{mandatory even when empty}
@@ -502,14 +525,13 @@ PREREQS=System
 prerequisites'')\reqfoot{REQ-prereqs-mandatory-even-empty-req} — this
 is not merely documentation, it is the literal signal the workspace
 uses to recognize the directory as a framework at all. The list is
-ordered, all entries are implicitly public (there is no per-entry
+ordered, and all entries are implicitly public (there is no per-entry
 visibility qualifier the way real \texttt{mkmk}'s identity card
-distinguished Public/Protected/Private), and \verb|Bmake It| does
-\emph{not} validate the ordering or detect
-cycles\reqfoot{REQ-framework-prereqs-macro-req}: an incorrectly
-ordered or cyclic \verb|PREREQS| list simply surfaces later as an
-ordinary ``header not found'' compile
-error\reqfoot{REQ-prereqs-misorder-no-validation-req}.
+distinguished Public/Protected/Private)\reqfoot{REQ-framework-prereqs-macro-req}.
+The workspace builds the frameworks in the order these lists imply,
+whatever their names, and a cycle stops the build with a message. The
+order of the names inside one list is the order in which their headers
+are searched.
 
 A framework has three directories for hand-written headers,
 described fully in Section~\ref{sec:headers}, and an optional
@@ -525,29 +547,23 @@ does not itself enforce or normalize case\reqfoot{REQ-module-name-case-sensitivi
 
 \subsection*{An executable module}
 \begin{lstlisting}[language=bmake]
-.include <mk.prog.mk>
 PROG=hello        # optional -- defaults to the directory name
 LIBS=greet        # link-time only, space-delimited
+.include <mk.prog.mk>
 \end{lstlisting}
 
 \subsection*{A library module}
 \begin{lstlisting}[language=bmake]
-.include <mk.lib.mk>
 LIB=greet             # optional -- defaults to the directory name
 LIB_SHARED=YES        # default; LIB_SHARED=NO builds a static archive instead
 LIBS=
+.include <mk.lib.mk>
 \end{lstlisting}
 
-\verb|LIB_SHARED| defaults to \verb|YES|;
-setting it explicitly to \verb|NO| builds a static/archive library
-instead\reqfoot{REQ-lib-shared-is-new-not-reused-req}. \textbf{Important, and
-confirmed by empirical testing against real \texttt{bsd.lib.mk}}: this
-\verb|YES|/\verb|NO| toggle is not itself a native BSD make mechanism
-— real \verb|bsd.lib.mk| unconditionally builds a static archive
-whenever \verb|LIB| is set, and additionally builds a shared library
-only when \verb|SHLIB_MAJOR| is also present. \texttt{Bmake It}'s
-\verb|mk.lib.mk| implements the \verb|LIB_SHARED| abstraction on top of
-that native behavior\reqfoot{REQ-lib-shared-is-new-not-reused-req}.
+\verb|LIB_SHARED| defaults to \verb|YES|; \verb|LIB_SHARED=NO| builds
+a static library instead\reqfoot{REQ-lib-shared-is-new-not-reused-req}.
+While its own sources compile, \verb|<LIB>_BUILDING| is defined (in
+upper case), for the export macros of \verb|include/bmk_export.h|.
 
 A module's \verb|src/| directory is scanned automatically: every
 source file physically present there is treated as compilation input,
@@ -597,7 +613,7 @@ Section~\ref{sec:generated-headers}.
 
 \section{Building}
 
-Run \verb|make| in a module directory to build just that module, in a
+Run \verb|bmake| in a module directory to build just that module, in a
 framework directory to build all its modules, or at the workspace root
 to build everything. Modules and frameworks are auto-discovered by
 scanning — modules via the \verb|.m| suffix, frameworks via the
@@ -612,15 +628,15 @@ Build order across frameworks follows the \verb|PREREQS=| dependency
 graph; build order across sibling modules follows the \verb|LIBS=|
 graph plus any consumed generated-header
 dependency\reqfoot{REQ-framework-build-order-follows-prereqs-graph-req, REQ-fused-build-per-module-full-dependency-order-req}.
-The concrete mechanism generating this order — confirmed by a working
-prototype, not merely designed on paper — is described in
-Section~\ref{sec:dep-order}.
+Section~\ref{sec:dep-order} says how the order is found, and what is
+rebuilt after a change. The examples in this document write
+\texttt{bmake}; on FreeBSD and NetBSD it is the system's \texttt{make}.
 
 \begin{lstlisting}[language=bash]
 $ cd myworkspace/Hello
-$ make                    # builds every module in Hello, in dependency order
+$ bmake                   # builds every module in Hello, in dependency order
 $ cd hello.m
-$ make                    # builds just this one module
+$ bmake                   # builds just this one module
 \end{lstlisting}
 
 \subsection*{Parallel builds}
@@ -633,34 +649,17 @@ standard output, among \verb|--- target ---| lines, and a script that captures
 only standard error misses them. \verb|bmake run| is never parallel, so the
 program keeps the terminal and its own output.
 
-\section{Cleaning and Installing}
+\section{Cleaning}
 
-\verb|make clean| removes \textbf{every} generated artifact for the
-selected target — not just the compiled binaries, but also the
-\verb|distrib/| packaging staging area, per-module \verb|.depend|
-files, and the internal dependency-resolution
+\verb|bmake clean| removes \textbf{every} generated artifact of the
+selected target: objects and binaries, the \verb|distrib/| staging
+area, dependency files and the resolution
 caches\reqfoot{REQ-clean-removes-all-derived-artifacts-req}. After
-\verb|make clean TARGET=all|, the tree should be indistinguishable
-from a fresh checkout.
+\verb|bmake clean TARGET=all| the tree is as a fresh checkout. A fetched
+source's download is kept in the module's \verb|distfiles/| until then.
 
-\verb|make install DESTDIR=<staging-root> PREFIX=<final-path>| copies
-the built \verb|bin|/\verb|lib|/\verb|share| content into
-\verb|$(DESTDIR)$(PREFIX)|. \verb|DESTDIR| is confirmed genuinely
-native to BSD make. \verb|PREFIX|, however, is \textbf{not} — testing
-found zero references to it anywhere in real
-\verb|bsd.own.mk|/\verb|bsd.prog.mk|/\verb|bsd.lib.mk|; real FreeBSD
-base-system installs use hardcoded individual \verb|*DIR| variables
-(\verb|BINDIR|, \verb|LIBDIR|, etc.) directly rather than a single
-unifying \verb|PREFIX| the way GNU autotools or MacPorts do it.
-\texttt{Bmake It}'s \verb|mk.prog.mk|/\verb|mk.lib.mk| derive those
-\verb|*DIR| variables from \verb|PREFIX=| themselves\reqfoot{REQ-prefix-is-new-not-reused-req}.
-It requires the target to already be built — it will not implicitly
-trigger a build for you\reqfoot{REQ-install-requires-prebuilt-target-req}.
-\textbf{Note}: confirmed by testing against both real FreeBSD and
-NetBSD's own \verb|share/mk|, BSD make's \verb|install| does not
-auto-create missing \verb|DESTDIR| parent
-directories\reqfoot{OBS-validation-destdir-native-prefix-is-not} — the
-destination tree must already exist.
+Installing and distributing what was built is
+Chapter~\ref{ch:install}.
 
 %===============================================================
 \chapter{Advanced Tasks}
@@ -752,6 +751,92 @@ A project with its own build system is built with it instead:
 \texttt{custom} with \verb|FETCH_BUILD_CMD=|), and installed into the
 module's build tree.
 
+\section{How an Import Is Resolved}
+\label{sec:import-resolution}
+
+\verb|IMPORT=| takes one of four forms:
+\begin{center}
+\begin{tabular}{lp{0.62\textwidth}}
+\toprule
+Form & The library comes from \\
+\midrule
+\verb|pkg:<name>| & \verb|pkg-config| \\
+\verb|prefix:<dir>| & \verb|<dir>/include| and \verb|<dir>/lib| \\
+\verb|fetch:<label>| & a source download, compiled here \\
+\verb|fetch-bin:<label>| & a prebuilt download \\
+\bottomrule
+\end{tabular}
+\end{center}
+The first of these that applies decides where a library is taken from,
+so that one developer or one machine can point an import elsewhere
+without editing the module's makefile:
+\begin{enumerate}
+\item \verb|<LIB>_PREFIX|, or \verb|<LIB>_CFLAGS| with \verb|<LIB>_LIBS|,
+  from the environment or the command line;
+\item \verb|IMPORT_PREFIX|, or \verb|IMPORT_CFLAGS| with
+  \verb|IMPORT_LIBS|, from a hook file;
+\item \verb|IMPORT|;
+\item the package-manager prefixes of the host (\verb|man mk.paths|).
+\end{enumerate}
+\begin{lstlisting}[language=bash]
+$ bmake GLFW_PREFIX=$HOME/glfw-debug    # this build only
+\end{lstlisting}
+\verb|IMPORT_HEADERS=| names the headers or directories to stage (shell
+patterns are allowed), never a whole prefix. The files are copied into
+the build tree, so a package whose files are read-only --- FreeBSD's
+base libraries are --- imports like any other. On Windows the DLL an
+import library names is staged with it; if it cannot be found, the
+build says which DLL a program will need on \verb|PATH|. A rejected
+resolution stops the build with the name of what was looked for and
+where. A successful \verb|pkg-config| answer is cached until its
+\verb|.pc| file changes or disappears.
+
+\section{Requiring Software Already on the Host}
+
+\verb|REQUIRES=| checks that something is there and acquires nothing:
+\begin{lstlisting}[language=bmake]
+REQUIRES=cmake gdal header:glm/glm.hpp
+\end{lstlisting}
+A name is checked with \verb|pkg-config --exists|, then
+\verb|command -v|; \verb|header:<path>| is checked by preprocessing an
+\verb|#include|. A workspace or framework build checks every module
+first and lists everything missing at once, before building anything.
+
+\section{Restricting Where a Module Is Built}
+
+\verb|PLATFORMS=| and \verb|TOOLCHAINS=|, in a module's or a
+framework's makefile, say where it is built:
+\begin{lstlisting}[language=bmake]
+PLATFORMS=macos linux
+TOOLCHAINS=!-gcc
+REASON.gcc=miscompiles the raster kernels, use TOOLCHAIN=llvm
+\end{lstlisting}
+\begin{center}
+\begin{tabular}{ll}
+\toprule
+Entry & Meaning \\
+\midrule
+\verb|name| & only these; others are skipped, with one line \\
+\verb|-name| & not these; skipped \\
+\verb|!name| & only these; anything else is an error \\
+\verb|!-name| & not these; choosing one is an error \\
+\bottomrule
+\end{tabular}
+\end{center}
+A platform is a system, or a system and an architecture
+(\verb|linux|, \verb|linux_arm64|). An excluded module is decided on
+before its imports and \verb|REQUIRES=|, so it never fails on something
+only another platform needs.
+
+\section{Delay-Loaded DLLs (Windows)}
+
+A delay-loaded DLL is loaded at the first call into it, so a program can
+start without it. \verb|DELAYLOAD=yes| on a shared library sets the
+default; \verb|DELAYLOAD.<lib>=yes| or \verb|no| on a module that links
+it overrides that. It applies to MSVC and mingw-w64 output; elsewhere
+it has no effect. A DLL that exports data cannot be delay-loaded. See
+\verb|man mk.delayload.mk|.
+
 \section{Project-Wide Rules: Hook Files}
 \label{sec:hooks}
 
@@ -793,7 +878,25 @@ DOC_WARN_IF_UNDOCUMENTED=YES
 \verb|bmake docs| runs Doxygen over the framework (from a framework) or
 over every framework plus an index page (from the workspace root);
 \verb|DOCS=no| leaves a framework out, as OpenRider does for its
-third-party one.
+third-party one. Links between frameworks are resolved through Doxygen
+tag files. The settings are read early, so put project-wide ones in
+\verb|mk/pre.mk|:
+\begin{center}
+\begin{tabular}{>{\raggedright\arraybackslash}p{0.46\textwidth}>{\raggedright\arraybackslash}p{0.46\textwidth}}
+\toprule
+Variable & Content \\
+\midrule
+\verb|DOC_PROJECT_NAME|, \verb|DOC_PROJECT_BRIEF| & name and one-line description \\
+\verb|DOC_PROJECT_VERSION| & default: first line of the workspace's \verb|VERSION| \\
+\verb|DOC_LOGO| & default: \verb|docs/logo.png| or \verb|.svg| \\
+\verb|DOC_LICENSE_NOTICE| & default: first line of the workspace's \verb|LICENSE| \\
+\verb|DOC_INPUT_EXTRA|, \verb|DOC_FILE_PATTERNS| & more directories to read, and which files \\
+\verb|DOC_WARN_IF_UNDOCUMENTED|, \verb|DOC_EXTRACT_PRIVATE| & \verb|YES| or \verb|NO| \\
+\verb|DOCS_DIR|, \verb|WS_DOCS_DIR| & where the output goes \\
+\verb|DOXYGEN| & the program to run \\
+\bottomrule
+\end{tabular}
+\end{center}
 
 \section{Workspace Builds, Reports and Continuous Integration}
 
@@ -876,53 +979,19 @@ directory is never consulted at compile time, only during packaging.
 
 \section{Versioned Shared Libraries}
 
-Shared-library versioning reuses \verb|SHLIB_MAJOR|/\verb|SHLIB_MINOR|
-directly, translated per platform by \verb|mk.lib.mk|:
-
+\verb|SHLIB_MAJOR| (default 1) is the version of a shared library's
+interface\reqfoot{REQ-shlib-major-minor-cross-platform-emission-req}:
 \begin{center}
-\begin{tabular}{ll}
+\begin{tabular}{l>{\raggedright\arraybackslash}p{0.6\textwidth}}
 \toprule
-Platform & Emission \\
+Platform & Files \\
 \midrule
-FreeBSD / Linux (ELF) & \verb|libfoo.so.MAJOR[.MINOR]| + standard symlink chain \\
-macOS (Mach-O) & \verb|libfoo.MAJOR.dylib| + symlink + linker \verb|-compatibility_version|/\verb|-current_version| \\
+FreeBSD, NetBSD, Linux & \verb|libfoo.so.<major>| and the link \verb|libfoo.so| \\
+macOS & \verb|libfoo.<major>.dylib| and \verb|libfoo.dylib|, with the version also in the library's metadata \\
+Windows & \verb|foo.dll|: no version in the name \\
 \bottomrule
 \end{tabular}
 \end{center}
-
-A single author-facing macro pair drives both platform-appropriate
-emission strategies, since embedded Mach-O version metadata (not just
-the filename) is macOS's actual ABI-compatibility
-mechanism\reqfoot{REQ-shlib-major-minor-cross-platform-emission-req}.
-This specific translation for macOS remains \textbf{unverified against
-real MacPorts \texttt{bsdmake}} — no macOS environment was available
-during this project's validation pass, and real \verb|bsd.lib.mk|'s
-shared-library logic was designed primarily for ELF; MacPorts'
-\verb|bsdmake| may have no Mach-O awareness at all, in which case this
-logic needs to be written entirely inside \texttt{Bmake It}'s own
-\verb|mk.lib.mk|. \textbf{[open]}
-
-\section{Packaging}
-
-Packaging is driven by separate named \verb|make| targets, one per
-format, rather than a single parameterized
-target\reqfoot{REQ-packaging-per-format-targets-req}: confirmed target
-names so far are \verb|port| (BSD ports-style source recipe) and
-\verb|pkg| (macOS-style binary package), with \verb|deb|/\verb|rpm|
-following the same pattern. Every binary-package target (\verb|pkg|,
-\verb|deb|, \verb|rpm|) stages a \verb|distrib/<KEY>/| directory — the
-same target-key scheme as \verb|build/| — by internally invoking the
-equivalent of \verb|install DESTDIR=distrib/<KEY>|, reusing the install
-machinery rather than a separate copy
-mechanism\reqfoot{REQ-packaging-invokes-install-into-distrib-req}.
-
-\verb|make port| is \textbf{categorically different}: it produces a
-source-based, BSD-ports-style recipe (port \verb|Makefile|,
-\verb|distinfo|, patches, \verb|pkg-plist|) for the ports system to
-fetch and build itself — no pre-built binary is ever staged or
-embedded\reqfoot{REQ-port-target-is-source-recipe-not-binary-package-req}.
-Its exact generation mechanism is deferred to a later
-phase\reqfoot{REQ-make-port-deferred-req}. \textbf{[open]}
 
 \section{Running a Built Program}
 
@@ -955,9 +1024,9 @@ $ bmake run PROGRAM=bash                             # call programs by name
 It mirrors \texttt{mkmk}'s \texttt{mkrun}, adapted to
 \texttt{Bmake It}'s own \verb|build/<KEY>/| layout.
 
-\section{Self-Documentation: \texttt{make help}}
+\section{Self-Documentation: \texttt{bmake help}}
 
-\verb|make help|, run at any level, lists every valid target and
+\verb|bmake help|, run at any level, lists every valid target and
 variable applicable there, along with a description and — where
 relevant — the set of valid values (for example,
 \verb!LIB_SHARED=YES|NO!). Each role-specific \verb|mk.*.mk| file is
@@ -966,6 +1035,7 @@ output always matches exactly what's actually
 \verb|.include|d at that level\reqfoot{REQ-help-target-req}.
 
 \section{Convenience Targets}
+\label{sec:convenience}
 
 Two small convenience targets exist purely to reduce hand-editing
 error, without introducing any resolution or search behavior (they do
@@ -973,182 +1043,280 @@ error, without introducing any resolution or search behavior (they do
 \texttt{mkGetPreq}/\texttt{mkCopyPreq}):
 
 \begin{lstlisting}[language=bash]
-$ make add-prereq FW=System     # appends System to PREREQS= in the current framework
-$ make add-parent WS=/abs/path  # appends /abs/path to PARENT_WS=
+$ bmake add-prereq FW=System     # appends System to PREREQS= in the current framework
+$ bmake add-parent WS=/abs/path  # appends /abs/path to PARENT_WS=
 \end{lstlisting}
 \reqfoot{REQ-add-prereq-add-parent-convenience-targets-req}
 
-\section{Dependency-Order Generation}
+\section{How the Build Is Ordered, and What Is Rebuilt}
 \label{sec:dep-order}
 
-Since real \verb|bsd.subdir.mk| has no concept of a topological build
-order — it simply processes whatever \verb|SUBDIR| list it's given —
-\texttt{Bmake It} generates that order itself, in a mechanism
-confirmed by a working, tested prototype rather than only designed on
-paper\reqfoot{REQ-dep-order-generation-mechanism-req}:
+\texttt{Bmake It} finds the order itself; no list of modules or
+frameworks is written by hand\reqfoot{REQ-dep-order-generation-mechanism-req}.
+The workspace reads each framework's \verb|PREREQS=| and sorts the
+frameworks; a framework reads each module's \verb|LIBS=| and sorts its
+modules. Reading a variable does not build anything, and a cycle is an
+error. Before linking, every library of \verb|LIBS=| is checked to
+exist, so that a missing one is named rather than reported as
+\emph{cannot find -l}\reqfoot{REQ-link-time-not-yet-built-guard-req}.
 
-\begin{enumerate}
-\item Discover \verb|.m| module directories by scanning.
-\item Query each module's \verb|LIBS=| \emph{in isolation}, via
-  \verb|bmake -f <dir>/makefile -V LIBS| — confirmed to read the
-  variable without triggering a build.
-\item Topologically sort (Kahn's algorithm), silently ignoring any
-  \verb|LIBS=| entry that isn't a locally-discovered module (such
-  references are resolved via the framework's \verb|PREREQS=|
-  instead, not module-level ordering).
-\item Emit the sorted order to a generated \verb|.mk| fragment
-  (\verb|SUBDIR=modA.m modB.m ...|), \verb|.include|d before
-  \verb|.include <bsd.subdir.mk>|.
-\end{enumerate}
+A later build redoes only what a change affects:
+\begin{itemize}
+\item a source or a header it includes: each gcc and clang compile
+  writes a dependency file (\verb|-MMD -MP|), and the MSVC wrapper
+  writes the same from
+  \verb|/showIncludes|\reqfoot{REQ-header-dependency-tracking-req};
+\item a change of compiler or flags
+  (\verb|INPUTS_HASH_EXTRA| adds anything else that should count);
+\item a library of \verb|LIBS=| rebuilt, in this framework or another:
+  what links it is linked again.
+\end{itemize}
 
-This was tested on a real four-module dependency chain
-(\texttt{A}$\leftarrow$\texttt{B}$\leftarrow$\texttt{C}$\leftarrow$\texttt{D},
-with \texttt{C} depending on both \texttt{A} and \texttt{B}) and built
-in the correct order every time; a genuine cycle
-(\texttt{X}$\leftrightarrow$\texttt{Y}) was confirmed to fail loudly
-with a clear diagnostic rather than hanging or silently producing a
-broken order. The identical mechanism generalizes directly to
-workspace-level framework ordering, querying \verb|PREREQS=| instead
-of \verb|LIBS=|.
+%===============================================================
+\chapter{Qt Applications}
+\label{ch:qt}
+%===============================================================
 
-\subsection*{The \texttt{order} Target}
-\label{sec:order-target}
+\texttt{Bmake It} builds Qt programs and libraries without
+\texttt{qmake} and without CMake: it runs \texttt{moc}, \texttt{uic},
+\texttt{rcc}, \texttt{lrelease} and the compiler
+itself\reqfoot{REQ-qt-mk-mechanism-req}. The rules in full are in
+\verb|docs/spec/90-qt-development.md|.
 
-This generation step is formalized as its own explicit,
-workspace-level target: \verb|make order| performs a \textbf{blank
-run} — no compilation, no linking — scanning every framework and every
-module across the whole workspace, resolving the complete dependency
-graph (framework order via \verb|PREREQS=|, and each framework's
-module order via \verb|LIBS=|) in one pass, and writing the result to
-a cache\reqfoot{REQ-order-target-blank-run-req}. The default
-\verb|make| target then reads that cache rather than re-resolving
-order inline on every invocation.
+\section{A Qt Program}
 
-The order cache is treated as an \emph{implicit prerequisite} of the
-default build, not an optional manual step: if it is missing or
-detected stale, \verb|make| regenerates it automatically before
-proceeding, so a fresh checkout builds correctly with plain
-\verb|make| and no separate mandatory
-invocation\reqfoot{REQ-order-cache-auto-triggered-req}. \verb|make order|
-remains independently runnable on its own, for inspecting the
-resolved build order without triggering an actual build.
+One line declares Qt, with module names without the \texttt{Qt6} prefix
+(\texttt{Core} is always added):
+\begin{lstlisting}[language=bmake]
+# App/editor.m/makefile
+PROG=editor
+QT_MODULES=Widgets Network
+.include "mk.prog.mk"
+\end{lstlisting}
+A minimal window, with the header holding its class:
+\begin{lstlisting}[language=C++]
+// App/editor.m/include/Counter.h
+#pragma once
+#include <QPushButton>
 
-As a defensive safety net on top of this — since the order cache
-\emph{should} always be correct, but a stale cache, a partial manual
-build, or a genuine bug could in principle defeat it — immediately
-before invoking the linker for a module, \texttt{Bmake It} verifies
-that every \verb|LIBS=| entry's build artifact actually exists. A
-missing one produces an explicit, specific error (\emph{``cannot link
-\texttt{hello}: prerequisite library \texttt{greet} (from
-\texttt{LIBS=}) has not been built yet''}) rather than the linker's
-own generic \emph{``cannot find -lgreet''}\reqfoot{REQ-link-time-not-yet-built-guard-req}.
-This should essentially never fire in ordinary operation; its value is
-a clear diagnostic on the rare occasion something has genuinely gone
-wrong.
+class Counter : public QPushButton {
+    Q_OBJECT
+public:
+    Counter();
+private slots:
+    void count();
+private:
+    int n = 0;
+};
+\end{lstlisting}
+\begin{lstlisting}[language=C++]
+// App/editor.m/src/main.cpp
+#include <QApplication>
+#include "Counter.h"
 
-\section{Caching}
+Counter::Counter() : QPushButton("0") {
+    connect(this, &QPushButton::clicked, this, &Counter::count);
+}
+void Counter::count() { setText(QString::number(++n)); }
 
-Two distinct caches, both modeled on real BSD make's own
-\verb|.depend| idiom (a generated file, regenerated via an explicit or
-detected-stale trigger, consumed via \verb|.include| on subsequent
-runs)\reqfoot{REQ-prereqs-resolution-cached-like-depend-req}:
+int main(int argc, char **argv) {
+    QApplication app(argc, argv);
+    Counter button;
+    button.show();
+    return app.exec();
+}
+\end{lstlisting}
+\begin{lstlisting}[language=bash]
+$ bmake && bmake run PROGRAM=editor
+\end{lstlisting}
 
-\begin{enumerate}
-\item \textbf{\texttt{PARENT\_WS}/\texttt{PREREQS} resolution cache} —
-  workspace/framework-level: caches header search paths and build
-  order so they aren't re-walked on every invocation. Formalized as an
-  explicit workspace-level target, \verb|make order| — described in
-  Section~\ref{sec:order-target}.
-\item \textbf{Per-module \texttt{.depend}} — file-level,
-  \texttt{mkdep}-style: which source files include which headers
-  (transitively), so touching a header only triggers recompilation of
-  the affected \verb|.o| files, not a full module rebuild.
-\end{enumerate}
+\section{What Is Generated}
 
-\textbf{The per-module case has a genuinely interesting empirical
-story, worth telling in full rather than just stating the conclusion.}
-An initial test ran the separate \verb|make depend| target against
-real FreeBSD \verb|share/mk| and found it nearly useless — no header
-tracking, just one link-level line. That looked like confirmation the
-mechanism needed custom shell-script wiring. A closer look reversed
-that conclusion: every ordinary compile already includes
-\verb|-MD -MF.depend.<obj>| — \verb|bsd.sys.mk| wires the
-\emph{compiler's own} native dependency-generation flag into every
-build, with no separate step at all, and this was confirmed correct
-end-to-end (touching a shared header triggered recompilation of
-exactly the right objects). But a further cross-check against
-NetBSD's own bundled \verb|mk| set found \emph{zero} such wiring there
-— plain compiles, no dependency flags, no rebuild when a header
-changed. So the working mechanism is real, but specific to FreeBSD's
-own actual \verb|bsd.sys.mk|, not a general BSD-make-family property.
-Since macOS (via MacPorts) is a phase-1 host and MacPorts' own
-\verb|bsdmake| could not be tested in this pass, whether it includes
-equivalent wiring was left genuinely unknown\reqfoot{REQ-md-dependency-tracking-freebsd-specific-req}
-at the time.
+Files are found by their names and contents; nothing is listed:
+\begin{center}
+\begin{tabular}{>{\raggedright\arraybackslash}p{0.46\textwidth}>{\raggedright\arraybackslash}p{0.46\textwidth}}
+\toprule
+In the module & Becomes \\
+\midrule
+\verb|src/name.ui| & \verb|ui_name.h|, to \verb|#include| \\
+\verb|src/name.qrc| & \verb|qrc_name.cpp|, compiled and linked; the files it names are prerequisites \\
+\verb|include/name.h| with \verb|Q_OBJECT|, \verb|Q_GADGET| or \verb|Q_NAMESPACE| & \verb|moc_name.cpp|, compiled and linked \\
+\verb|src/name.ts| & \verb|name.qm| in \verb|QT_TRANSLATIONS_DIR| \\
+\bottomrule
+\end{tabular}
+\end{center}
+A class with \verb|Q_OBJECT| declared only in a \verb|.cpp|, or in a
+header outside \verb|include/|, is not found.
 
-\textbf{Resolved 2026-09-24, and the MacPorts question turned out to be
-moot.} Read directly (on a real MacPorts host this time): \verb|mk.prog.mk|/
-\verb|mk.lib.mk| never \verb|.include| \verb|bsd.sys.mk|, \verb|bsd.prog.mk|,
-\verb|bsd.lib.mk|, or any other real \verb|bsd.*.mk| file at all — only
-Bmake It's own \verb|mk.*.mk| role files, each defining fully explicit
-\verb|target: source| compile rules with hand-written recipes. So real
-\verb|bsd.sys.mk|'s own \verb|-MD| wiring, confirmed or not on any given
-host, was never reachable from Bmake It's own compiled objects in the
-first place — the question wasn't "does MacPorts have it," it was "does
-Bmake It's architecture ever ask." It doesn't. The fallback mentioned
-above (add the flags directly) is what was actually built: every gcc/clang
-compile recipe now passes \verb|-MMD -MP -MF <obj>.d| itself, and each
-object's own \verb|.d| file is conditionally \verb|.include|d on the next
-build\reqfoot{REQ-header-dependency-tracking-req}. This is new,
-project-owned wiring, not reused \verb|bsd.sys.mk| behavior — confirmed
-end-to-end on this MacPorts host: a private header, and a framework-public
-header reached only via \verb|PREREQS=| (not the consuming module's own
-\verb|src/|), each correctly trigger exactly the affected object to
-recompile, and a no-op rebuild recompiles nothing. Under
-\verb|TOOLCHAIN=msvc| the \verb|cl.exe| wrapper writes the same dependency
-file from \verb|cl.exe|'s own \verb|/showIncludes| notes, leaving out the
-toolset's and the Windows SDK's headers as \verb|-MMD| leaves out system
-headers.
+\section{Translations}
 
-Exact generated filenames, staleness-detection mechanisms, and
-regeneration triggers for the \verb|PARENT_WS|/\verb|PREREQS| cache
-are deliberately deferred until real \verb|bsd.*.mk| infrastructure
-can be checked hands-on for what it already
-provides\reqfoot{OBS-cache-mechanism-needs-empirical-check}. \textbf{[open]}
+Each \verb|src/<name>.ts| is one language. The \verb|.qm| files go to
+\verb|QT_TRANSLATIONS_DIR|, a path relative to \verb|build/<KEY>/|
+(default \verb|bin/translations|, next to the program). For a program
+that is installed, \verb|share/<name>/translations| is the usual place.
+\verb|lupdate| is not run by a build.
 
-\section{Empirical Validation Summary}
-\label{sec:validation}
+\section{Qt in a Library}
 
-A number of claims in this document rest on empirical testing rather
-than documentation alone — real \verb|bsd.*.mk| behavior sometimes
-diverges from reasonable-sounding assumptions, and more than once in
-this project's own validation pass, a first test result turned out to
-need correcting after a closer look. Testing was performed using the
-portable \texttt{bmake} package (a NetBSD-derived,
-FreeBSD/MacPorts-lineage-compatible \texttt{make}) against both a real
-FreeBSD \verb|share/mk| checkout and NetBSD's own bundled \verb|mk|
-set\reqfoot{OBS-validation-yacc-lex-suffix-rules-confirmed}. A full
-account, organized by risk tier — including the corrections themselves,
-not just their final conclusions — is maintained separately as
-\texttt{spec/60-bsd-make-validation-plan.md}; the headline results:
+A library module takes \verb|QT_MODULES=| too. Its public headers are in
+the framework's \verb|include/|, so \texttt{moc} also runs on a header
+there that has one of the macros and the base name of one of the
+module's sources (\verb|Counter.h| for \verb|src/Counter.cpp|), and on
+those named in \verb|QT_MOC_HEADERS|. The Qt libraries are recorded with
+the library: a module that links it needs no \verb|QT_MODULES| of its
+own unless it includes Qt headers.
+
+\section{Finding Qt}
+
+On macOS, Linux and the BSDs the flags come from \verb|pkg-config|
+(\verb|Qt6Core| and so on), and the tools from the directories it names,
+then from \verb|PATH|. On Windows the Qt kits have no usable
+\verb|pkg-config| files: give the folder of an unpacked kit, built for
+the compiler in use.
+\begin{lstlisting}[language=bash]
+$ bmake ABI=mingw      QT_PREFIX=C:/Qt/6.12.0/mingw_64
+$ bmake TOOLCHAIN=msvc QT_PREFIX=C:/Qt/6.12.0/msvc2022_64
+\end{lstlisting}
+\verb|QT_VERSION| (default 6), \verb|MOC|, \verb|UIC|, \verb|RCC| and
+\verb|LRELEASE| override what is found. A missing module, tool or kit
+stops the build when the makefile is read, naming what is missing and
+where it was looked for.
+
+\section{Running and Testing}
+
+\verb|bmake run| sets the library path. On Windows, Qt's DLLs are found
+through \verb|PATH|, so the kit's \verb|bin| must be on it. Without a
+display, \verb|QT_QPA_PLATFORM=offscreen| runs a program for a test.
+
+\section{Limits}
+
+A cross build is refused; so is the Cygwin runtime on Windows (there is
+no Cygwin Qt~6), and \verb|TOOLCHAIN=gcc| on FreeBSD, whose Qt is built
+against another C++ library. Tried with Qt~6 on macOS, Debian, FreeBSD
+and Windows; not with Qt~5 or on NetBSD. The example
+\verb|examples/qtedit| is a complete editor with a worker thread,
+translations, printing and HTTPS.
+
+%===============================================================
+\chapter{Installing and Distributing}
+\label{ch:install}
+%===============================================================
+
+Two commands put what was built somewhere else. \verb|install| relies on
+the system for third-party libraries, which is what a system package
+wants; \verb|bundle| carries them along, for a machine that does not
+have them\reqfoot{REQ-install-target-exists-req}. The rules in full are
+in \verb|docs/spec/95-installation-and-packaging.md|.
+
+\section{Installing}
+
+\begin{lstlisting}[language=bash]
+$ bmake
+$ bmake install DESTDIR=/tmp/stage PREFIX=/opt/demo
+$ find /tmp/stage -type f          # on Linux
+/tmp/stage/opt/demo/bin/hello
+/tmp/stage/opt/demo/lib/libgreet.so.1
+\end{lstlisting}
+It works from a workspace, a framework or a module, and does not build:
+what is not built is an error. \verb|PREFIX| defaults to
+\verb|/usr/local|; \verb|DESTDIR| is a staging root put before it.
+Directories are created as needed.
 
 \begin{center}
-\begin{longtable}{p{0.3\textwidth}p{0.6\textwidth}}
+\begin{tabular}{lp{0.68\textwidth}}
 \toprule
-Assumption tested & Result \\
+Part & Content \\
 \midrule
-\endhead
-\verb|.y|/\verb|.l| suffix rules & Confirmed working automatically, zero explicit rules needed \\
-\verb|DESTDIR| staging & Confirmed genuinely native, works as expected \\
-\verb|DEBUG_FLAGS| & Confirmed genuinely native, real working mechanism \\
-Dynamic \verb|SUBDIR!=| population & Confirmed working — the whole auto-discovery design rests on this \\
-\verb!LIB_SHARED=YES|NO! & \textbf{Not native} — real \verb|bsd.lib.mk| has no such toggle \\
-\verb|TARGET|/\verb|TARGET_ARCH| & \textbf{Inert} without FreeBSD base-system machinery \\
-\verb|PREFIX| & \textbf{Not native} — does not exist in \verb|bsd.prog.mk|/\verb|bsd.lib.mk| \\
-Per-object \verb|-MD| header dependency tracking via \verb|bsd.sys.mk| & \textbf{Inapplicable} — Bmake It's own \verb|mk.prog.mk|/\verb|mk.lib.mk| never \verb|.include| any real \verb|bsd.*.mk| file, so this never applied regardless of host; project now adds \verb|-MMD -MP| itself (gcc/clang only), confirmed working end-to-end \\
+always & programs; shared libraries (\verb|lib/|, on Windows \verb|bin/|); Qt translations; each framework's \verb|share/| \\
+with \verb|INSTALL_DEV=yes| & public and promoted headers in one \verb|include/|; static and import libraries; the unversioned library links \\
+never & objects, dependency records, test programs \\
 \bottomrule
-\end{longtable}
+\end{tabular}
 \end{center}
+An installed tree can be moved: programs and shared libraries are linked
+again for it, with search paths relative to themselves
+(\verb|$ORIGIN| on Linux and the BSDs, \verb|@executable_path| and
+\verb|@loader_path| on
+macOS)\reqfoot{REQ-install-relinks-relative-runpaths-req}. On Windows
+the DLLs go next to the programs. A library imported ready-made from
+outside is not installed.
+
+\section{Bundling}
+
+\begin{lstlisting}[language=bash]
+$ bmake bundle DESTDIR=/tmp/stage PREFIX=/opt/demo
+\end{lstlisting}
+\verb|bundle| installs, then copies beside the programs every library
+they load that the system does not provide: imported libraries, the
+mingw or Cygwin runtime, and what those load in turn. \verb|DESTDIR|
+must be an absolute staging directory.
+
+\begin{center}
+\begin{tabular}{lp{0.55\textwidth}l}
+\toprule
+System & Left to the system & Copied into \\
+\midrule
+macOS & \verb|/usr/lib|, \verb|/System| & \verb|lib/| \\
+FreeBSD, NetBSD & the base system's libraries; graphics drivers & \verb|lib/| \\
+Linux & the C library, compiler runtime, graphics, font, windowing and sound libraries & \verb|lib/| \\
+Windows & what Windows' system directory has & \verb|bin/| \\
+\bottomrule
+\end{tabular}
+\end{center}
+\verb|BUNDLE_SYSTEM_LIBS| (shell patterns over file names) leaves more to
+the system; \verb|BUNDLE_LIBS| carries what would be left. Running
+\verb|bundle| again replaces a copy whose source has changed.
+
+\subsection*{Qt programs}
+
+Qt's plugins are copied too. On macOS the tree becomes an application,
+\verb|<name>.app|:
+\begin{center}
+\begin{tabular}{lll}
+\toprule
+Variable & Meaning & Default \\
+\midrule
+\verb|APP_PROGRAM| & the program the application starts & the only one, or the only Qt one \\
+\verb|APP_NAME| & the application's name & the program's name \\
+\verb|APP_ID| & its identifier & \verb|local.<name>| \\
+\verb|APP_VERSION| & its version & \verb|1.0| \\
+\verb|APP_ICON| & an \verb|.icns| file & none \\
+\bottomrule
+\end{tabular}
+\end{center}
+\verb|APP_PROGRAM| is required when several programs use Qt. On Windows
+the kit's \verb|windeployqt| is used. On Linux and the BSDs the plugins
+are copied to \verb|lib/plugins| with a \verb|qt.conf|;
+\verb|QT_PLUGINS_DIR| names them when they are not found beside Qt's
+libraries. \verb|BUNDLE_SYSTEM_LIBS='Qt* libQt*'| leaves Qt to the
+system instead.
+
+\subsection*{What to know}
+\begin{itemize}
+\item On Linux and the BSDs a copied library with a search path of its
+  own that does not lead to the tree needs \texttt{patchelf}; without it
+  \verb|bundle| says so and stops. On Debian that is the case of any Qt
+  program that uses the network.
+\item A library the program opens itself at run time is not found.
+\item Graphics drivers stay with the system, since they have to match
+  the machine.
+\item macOS binaries are signed ad hoc only.
+\item Qt's own translations are not copied, and on a machine without the
+  build machine's fontconfig configuration a carried fontconfig finds no
+  fonts.
+\item A Cygwin bundle is meant for a machine without Cygwin: from a
+  Cygwin shell, a program with its own \verb|cygwin1.dll| does not start.
+\item The licences of what is copied are yours to honour; no licence
+  file is added.
+\end{itemize}
+
+\section{Package Formats}
+
+Targets for the package formats (\verb|pkg|, \verb|deb|, \verb|rpm|,
+\verb|msi|, and \verb|port| for a ports recipe) are designed and
+\textbf{not implemented}\reqfoot{REQ-packaging-per-format-targets-req}.
+Until then, a package is made from the tree that \verb|install| or
+\verb|bundle| leaves in \verb|DESTDIR|.
 
 %===============================================================
 \chapter{Cross-Platform Compilation and Testing}
@@ -1279,7 +1447,7 @@ $ bmake test TARGET=linux TARGET_ARCH=amd64 \
 $ bmake test TARGET=linux TARGET_ARCH=amd64 TEST_RUNNER=local
 \end{lstlisting}
 \begin{center}
-\begin{tabular}{ll}
+\begin{tabular}{l>{\raggedright\arraybackslash}p{0.55\textwidth}}
 \toprule
 Runner & Runs the tests \\
 \midrule
@@ -1430,14 +1598,25 @@ only\reqfoot{REQ-sanitizer-support-req}. The bundled example carries
 deliberate fixtures: \verb|libcalc| writes one element past its buffer,
 which \verb|SANITIZE=address| catches in \verb|calc_test|.
 
+\section{What a Test Links, and Which ATF}
+
+A test links the module's built library by default;
+\verb|TEST_LINK=objects| links its objects instead, to reach what a
+library does not export. \verb|TEST=<name>| runs one test, and
+\verb|KYUA| names the Kyua to run.
+
+\texttt{Bmake It} carries its own copy of ATF. It is used for native
+Windows output, where no installed ATF can be, and anywhere with
+\verb|BMK_ATF=bundled|\reqfoot{REQ-bundled-atf-selectable-req}. Its
+limits are in \verb|docs/spec/81-atf-feature-matrix.md|.
+
 \section{Tests on Other Targets and on Windows}
 
 A foreign target's tests run on a test runner (Chapter~\ref{ch:cross}).
-On Windows \verb|bmake test| runs for Cygwin output: the test programs
-find their DLLs on \verb|PATH|. For mingw-w64 and MSVC output it stops
-before building and says why --- the ATF that Kyua runs with on Windows
-is a Cygwin library, which native programs cannot
-link\reqfoot{REQ-test-windows-dll-paths-req}.
+On Windows, \verb|bmake test| runs Cygwin, mingw-w64 and MSVC test
+programs under Cygwin's Kyua: for the native ones \texttt{Bmake It}
+builds ATF with the module's own
+compiler\reqfoot{REQ-native-windows-tests-req}.
 
 %===============================================================
 \chapter{Linting}
@@ -1591,8 +1770,8 @@ against\reqfoot{REQ-framework-contains-modules}.
 $ mkdir -p myworkspace
 $ cd myworkspace
 $ cat > makefile <<'EOF'
-.include <mk.workspace.mk>
 PARENT_WS=
+.include <mk.workspace.mk>
 EOF
 \end{lstlisting}
 
@@ -1603,8 +1782,8 @@ An empty \verb|PARENT_WS=| is valid — this workspace has no parents.
 \begin{lstlisting}[language=bash]
 $ mkdir -p System/include System/local/include
 $ cat > System/makefile <<'EOF'
-.include <mk.framework.mk>
 PREREQS=
+.include <mk.framework.mk>
 EOF
 \end{lstlisting}
 
@@ -1616,8 +1795,8 @@ auto-discoverable as a framework at all\reqfoot{REQ-prereqs-mandatory-even-empty
 \begin{lstlisting}[language=bash]
 $ mkdir -p Hello/include Hello/local/include
 $ cat > Hello/makefile <<'EOF'
-.include <mk.framework.mk>
 PREREQS=System
+.include <mk.framework.mk>
 EOF
 \end{lstlisting}
 
@@ -1626,11 +1805,11 @@ EOF
 \begin{lstlisting}[language=bash]
 $ mkdir -p Hello/libgreet.m/src Hello/libgreet.m/include
 $ cat > Hello/libgreet.m/makefile <<'EOF'
-.include <mk.lib.mk>
 LIB=greet
 LIB_SHARED=YES
 SHLIB_MAJOR=1
 LIBS=
+.include <mk.lib.mk>
 EOF
 $ cat > Hello/libgreet.m/include/greet.h <<'EOF'
 void greet(void);
@@ -1655,9 +1834,9 @@ would need to live in \texttt{Hello}'s \verb|local/include/| instead.
 \begin{lstlisting}[language=bash]
 $ mkdir -p Hello/hello.m/src
 $ cat > Hello/hello.m/makefile <<'EOF'
-.include <mk.prog.mk>
 PROG=hello
 LIBS=greet
+.include <mk.prog.mk>
 EOF
 $ cat > Hello/hello.m/src/main.c <<'EOF'
 extern void greet(void);
@@ -1668,42 +1847,198 @@ EOF
 \section{Step 6 --- Build}
 
 \begin{lstlisting}[language=bash]
-$ cd Hello
-$ make
+$ bmake                   # at the workspace root
 \end{lstlisting}
 
 Behind the scenes: \verb|libgreet.m| is built first (it has no
 dependency on \verb|hello.m|), producing \verb|libgreet.so.1| with a
-\verb|libgreet.so| symlink; \verb|hello.m| is built second, since its
+\verb|libgreet.so| symlink (on macOS, \verb|libgreet.1.dylib|);
+\verb|hello.m| is built second, since its
 \verb|LIBS=greet| entry makes it depend on \verb|libgreet.m| having
 been \emph{fully} built first\reqfoot{REQ-fused-build-per-module-full-dependency-order-req}.
 Both modules' artifacts are then copied up into
-\verb|Hello/build/<KEY>/{bin,lib}/|\reqfoot{REQ-aggregation-step-copies-outputs}.
+\verb|Hello/build/<KEY>/{bin,lib}/|, and from there into the workspace's
+\verb|build/<KEY>/|\reqfoot{REQ-aggregation-step-copies-outputs}. A build
+run inside \verb|Hello/| stops at the framework: the workspace does not
+have the result until it is built from the root.
 
 \section{Step 7 --- Run It}
 
 \begin{lstlisting}[language=bash]
-$ cd ..    # back to the workspace root
-$ make run PROGRAM=hello
+$ bmake run PROGRAM=hello
 hello from libgreet
 \end{lstlisting}
 
-\verb|make run| sets \verb|LD_LIBRARY_PATH| (or
+\verb|bmake run| sets \verb|LD_LIBRARY_PATH| (or
 \verb|DYLD_LIBRARY_PATH| on macOS) to include the workspace's
 consolidated \verb|build/<KEY>/lib/| before executing, so
-\verb|libgreet.so| is found without needing a real \verb|make install|
+\verb|libgreet.so| is found without needing a real \verb|bmake install|
 step first\reqfoot{REQ-run-target-req}.
 
 \section{Step 8 --- Clean Up}
 
 \begin{lstlisting}[language=bash]
-$ make clean TARGET=all
+$ bmake clean TARGET=all
 \end{lstlisting}
 
 This removes every generated artifact for every target present — the
 whole \verb|build/| tree, any \verb|distrib/| packaging staging, and
 all internal caches — leaving the workspace indistinguishable from a
 fresh checkout\reqfoot{REQ-clean-removes-all-derived-artifacts-req}.
+
+\appendix
+%===============================================================
+\chapter{Settings Reference}
+\label{ch:settings}
+%===============================================================
+
+Every setting can come from a makefile, a hook file, the environment or
+the command line, by make's usual precedence. \verb|bmake help| lists
+those of the current level, and each man page describes its own.
+
+\section{What a makefile declares}
+
+\begin{longtable}{>{\raggedright\arraybackslash}p{0.46\textwidth}p{0.48\textwidth}}
+\toprule
+Setting & Meaning \\
+\midrule
+\endhead
+\texttt{PREREQS} & framework: the frameworks it uses; required, may be empty \\
+\texttt{PARENT\_WS} & workspace: parent workspaces, absolute paths \\
+\texttt{PROG}, \texttt{LIB} & the module's name \\
+\texttt{LIBS} & libraries to link \\
+\texttt{SRCS} & sources; default: everything in src/ \\
+\texttt{LIB\_SHARED} & YES (default) or NO \\
+\texttt{SHLIB\_MAJOR} & a shared library's major version \\
+\texttt{INCL} & generated headers to make public \\
+\texttt{LINK\_CXX} & yes: link with the C++ compiler \\
+\texttt{PUBLIC\_HEADERS\_SYSTEM} & yes: consumers get the headers with -isystem \\
+\texttt{PLATFORMS}, \texttt{TOOLCHAINS} & where it is built \\
+\texttt{REASON.\textless{}entry\textgreater{}} & text added to the message for that entry \\
+\texttt{REQUIRES} & software that must be there \\
+\texttt{DELAYLOAD}, \texttt{DELAYLOAD.\textless{}lib\textgreater{}} & delay-loaded DLLs \\
+\bottomrule
+\end{longtable}
+
+\section{Target and toolchain}
+
+\begin{longtable}{>{\raggedright\arraybackslash}p{0.46\textwidth}p{0.48\textwidth}}
+\toprule
+Setting & Meaning \\
+\midrule
+\endhead
+\texttt{TARGET}, \texttt{TARGET\_ARCH} & system and architecture; default: the host's \\
+\texttt{TOOLCHAIN} & llvm (default), gcc or msvc \\
+\texttt{ABI} & glibc or musl; msvc, mingw or cygwin \\
+\texttt{BMK\_LINUX\_SYSROOT}, \texttt{BMK\_FREEBSD\_SYSROOT}, \texttt{BMK\_NETBSD\_SYSROOT}, \texttt{BMK\_MACOS\_SYSROOT} & sysroot for a cross build \\
+\texttt{BMK\_MINGW\_SYSROOT} & a mingw-w64 sysroot \\
+\texttt{BMK\_MACOS\_MIN\_VERSION} & oldest macOS a fetched build targets \\
+\texttt{BMK\_EWDK\_ROOT} & a mounted Enterprise WDK, for MSVC \\
+\bottomrule
+\end{longtable}
+
+\section{Flags}
+
+\begin{longtable}{>{\raggedright\arraybackslash}p{0.46\textwidth}p{0.48\textwidth}}
+\toprule
+Setting & Meaning \\
+\midrule
+\endhead
+\texttt{CFLAGS}, \texttt{CXXFLAGS}, \texttt{LDFLAGS}, \texttt{YFLAGS}, \texttt{LFLAGS} & append with \texttt{+=} \\
+\texttt{DEBUG\_FLAGS} & usually -g \\
+\texttt{CXXSTD} & C++ standard, default c++17 \\
+\texttt{WARN} & none silences a module's warnings \\
+\texttt{OPENMP} & yes builds with OpenMP \\
+\texttt{SANITIZE} & address, undefined, thread, memory, leak \\
+\texttt{INPUTS\_HASH\_EXTRA} & anything else whose change rebuilds \\
+\bottomrule
+\end{longtable}
+
+\section{Tools}
+
+\begin{longtable}{>{\raggedright\arraybackslash}p{0.46\textwidth}p{0.48\textwidth}}
+\toprule
+Setting & Meaning \\
+\midrule
+\endhead
+\texttt{CC}, \texttt{CXX}, \texttt{AR}, \texttt{RANLIB}, \texttt{LD} & set by the toolchain's file \\
+\texttt{YACC}, \texttt{LEX} & grammar tools \\
+\texttt{PKG\_CONFIG}, \texttt{PKG\_CONFIG\_PATH} & the pkg-config asked, and where it looks \\
+\texttt{MOC}, \texttt{UIC}, \texttt{RCC}, \texttt{LRELEASE} & Qt's tools \\
+\texttt{DOXYGEN}, \texttt{KYUA} & documentation and test runners \\
+\bottomrule
+\end{longtable}
+
+\section{Imports and fetched sources}
+
+\begin{longtable}{>{\raggedright\arraybackslash}p{0.46\textwidth}p{0.48\textwidth}}
+\toprule
+Setting & Meaning \\
+\midrule
+\endhead
+\texttt{IMPORT} & pkg:, prefix:, fetch: or fetch-bin: \\
+\texttt{IMPORT\_HEADERS} & headers to stage \\
+\texttt{IMPORT\_LIB} & none: header-only \\
+\texttt{IMPORT\_PREFIX}, \texttt{IMPORT\_CFLAGS}, \texttt{IMPORT\_LIBS} & override from a hook file \\
+\texttt{\textless{}LIB\textgreater{}\_PREFIX}, \texttt{\textless{}LIB\textgreater{}\_CFLAGS}, \texttt{\textless{}LIB\textgreater{}\_LIBS} & override from the environment \\
+\texttt{FETCH\_URL} & URLs of one file; checksum in distinfo \\
+\texttt{FETCH\_PATCHES} & files in patches/ \\
+\texttt{FETCH\_BUILD} & autotools, cmake, meson or custom \\
+\texttt{FETCH\_BUILD\_ARGS}, \texttt{FETCH\_BUILD\_CMD} & its arguments, or the custom command \\
+\bottomrule
+\end{longtable}
+
+\section{Qt}
+
+\begin{longtable}{>{\raggedright\arraybackslash}p{0.46\textwidth}p{0.48\textwidth}}
+\toprule
+Setting & Meaning \\
+\midrule
+\endhead
+\texttt{QT\_MODULES}, \texttt{QT\_VERSION} & modules, and the major version \\
+\texttt{QT\_PREFIX} & Windows: the unpacked kit \\
+\texttt{QT\_MOC\_HEADERS} & library: more headers to run moc on \\
+\texttt{QT\_TRANSLATIONS\_DIR} & where the .qm files go \\
+\texttt{QT\_PLUGINS\_DIR} & bundle: where Qt's plugins are \\
+\bottomrule
+\end{longtable}
+
+\section{Runs, tests and documentation}
+
+\begin{longtable}{>{\raggedright\arraybackslash}p{0.46\textwidth}p{0.48\textwidth}}
+\toprule
+Setting & Meaning \\
+\midrule
+\endhead
+\texttt{REPORT} & yes: build the HTML dashboard \\
+\texttt{FAIL\_FAST} & yes: stop at the first failure \\
+\texttt{RUN\_ID} & names the run \\
+\texttt{BUILD\_REPORT\_DIR}, \texttt{TEST\_REPORT\_DIR} & where dashboards go \\
+\texttt{TESTS\_C}, \texttt{TESTS\_CXX}, \texttt{TESTS\_SH} & a module's tests \\
+\texttt{TEST}, \texttt{TEST\_LINK} & one test; link library or objects \\
+\texttt{TEST\_PROG}, \texttt{TEST\_SRCS} & .tst modules \\
+\texttt{TEST\_RUNNER}, \texttt{TEST\_RUNNER.\textless{}os\textgreater{}-\textless{}arch\textgreater{}} & where a foreign target's tests run \\
+\texttt{BMK\_SSH\_OPTS} & ssh options for a runner \\
+\texttt{BMK\_ATF} & installed (default) or bundled \\
+\texttt{DOCS}, \texttt{DOCS\_DIR}, \texttt{WS\_DOCS\_DIR}, \texttt{DOC\_\textasteriskcentered{}} & see Documentation \\
+\bottomrule
+\end{longtable}
+
+\section{Install, bundle and run}
+
+\begin{longtable}{>{\raggedright\arraybackslash}p{0.46\textwidth}p{0.48\textwidth}}
+\toprule
+Setting & Meaning \\
+\midrule
+\endhead
+\texttt{DESTDIR}, \texttt{PREFIX} & where to install \\
+\texttt{INSTALL\_DEV} & yes: development files too \\
+\texttt{BUNDLE\_SYSTEM\_LIBS}, \texttt{BUNDLE\_LIBS} & leave more to the system, or carry more \\
+\texttt{APP\_PROGRAM}, \texttt{APP\_NAME}, \texttt{APP\_ID}, \texttt{APP\_VERSION}, \texttt{APP\_ICON} & the macOS application \\
+\texttt{PROGRAM}, \texttt{ARGS} & bmake run \\
+\texttt{FW}, \texttt{WS} & test one framework; add-prereq and add-parent \\
+\bottomrule
+\end{longtable}
 
 \vfill
 \begin{center}

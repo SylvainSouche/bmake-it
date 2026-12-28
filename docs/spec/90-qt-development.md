@@ -14,7 +14,7 @@ Qt is missing). FreeBSD 15.1 (Qt 6 from ports) passes with `TOOLCHAIN=llvm`; wit
 `TOOLCHAIN=gcc` it is refused before the build, because FreeBSD's Qt is built
 with clang against libc++ and gcc's libstdc++ cannot link it. Libraries
 (test case 122): see "Qt in a library module" below. Not done: NetBSD and Qt 5
-untested, the four level apps.
+untested.
 
 ## Scope and stance
 
@@ -132,24 +132,33 @@ piece of the mechanism (`REQ-qt-progressive-test-harness-req`):
 QML/Qt Quick is explicitly out of scope for this initial harness — a
 further level if ever needed, not designed here.
 
+## Translations
+
+Each `src/<name>.ts` is one language. A build runs `lrelease` on it and writes
+`<name>.qm` into `QT_TRANSLATIONS_DIR`, a path relative to `build/<KEY>/`
+(default `bin/translations`, next to the program) or an absolute one; a relative
+one is mirrored into the prefix by `install`. Finding the file at run time is
+the program's business (`examples/qtedit` shows one order of places). `lupdate`
+is not run by a build.
+
+## Finding the tools
+
+`moc`, `uic`, `rcc` and `lrelease` are looked for in `QT_PREFIX/bin` on Windows,
+elsewhere in the directories `pkg-config` names for the Core module
+(`host_bins`, `host_libexecs`, `libexecdir`, `bindir`), then on `PATH`.
+`host_bins` alone is not enough: it is empty in the Qt 6.12.0 `.pc` files of
+MacPorts, where `moc`, `uic` and `rcc` are in `libexecdir` and `lrelease` in
+`bindir`.
+
 ## Not yet decided
 
-- Where the four level apps live relative to `examples/`/`tests/` —
-  not designed here. A larger capstone app, `examples/qtedit`, already
-  exists (workspace, framework and module, as `examples/myworkspace`
-  does); it goes beyond level 3 with a worker thread, translations,
-  `QtNetwork` (https), `QtPrintSupport` and a headless `--selftest`.
-  Its README lists what a build must do for it.
-- Translations: `.ts` files compiled to `.qm` with `lrelease`, which is a
-  fourth generated artifact the capstone needs and this chapter does not
-  yet describe (discovery, where the `.qm` goes, how the program finds it).
-- Finding the tools: the `host_bins` variable named above is empty in the
-  Qt 6.12.0 `.pc` files of MacPorts on macOS; `moc`, `uic` and `rcc` are in
-  `libexecdir` there and `lrelease` in `bindir`. `pkg-config --cflags`
-  and `--libs` did work for the framework-based build.
-- Qt5-vs-Qt6 API differences in the test apps themselves (module names
-  changed between major versions for a few modules) — deferred to
-  implementation time.
-- Whether a `QT_MODULES=` module's own `LIBS=`/`PREREQS=` interaction
-  needs anything special — not yet checked against the existing
-  `_LIB_SEARCH_DIRS`/prereq-resolution logic.
+- The four level apps above were not written as such. `examples/qtedit`
+  (test cases 119 and 122) covers what they were to prove and more: a worker
+  thread, translations, `QtNetwork` (https), `QtPrintSupport` and a headless
+  `--selftest`.
+- Qt 5: untried.
+
+## Distributing a Qt program
+
+`bmake bundle` carries Qt and its plugins with the program (on macOS as
+`<name>.app`): see `95-installation-and-packaging.md`, "Qt".

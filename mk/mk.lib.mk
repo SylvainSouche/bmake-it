@@ -1580,7 +1580,7 @@ _BMK_LINK_SHLIB: .USEBEFORE
 		esac; \
 		[ "$$_skip" = no ] && set -- "$$@" "$$_f"; \
 	done; \
-	[ "$$_inst" = no ] || set -- "$$@" ${_INST_RPATH_LIB}; \
+	[ "$$_inst" = no ] || { if [ -n "${_BMK_BUNDLE:U}" ]; then set -- ${_INST_RPATH_LIB} "$$@"; else set -- "$$@" ${_INST_RPATH_LIB}; fi; }; \
 	echo ${_CCLINK:Q} ${_SHLIB_LDFLAGS} -o ${.TARGET} ${OBJS} "$$@"; \
 	${_CCLINK} ${_SHLIB_LDFLAGS} -o ${.TARGET} ${OBJS} "$$@"
 # win: SHLIB_LINK == SHLIB_NAME (no separate unversioned symlink target on

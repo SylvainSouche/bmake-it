@@ -1,5 +1,5 @@
 .\" SPDX-License-Identifier: BSD-3-Clause
-.Dd November 4, 2026
+.Dd December 28, 2026
 .Dt MK.COMMON.MK 5
 .Os
 .Sh NAME
@@ -91,6 +91,14 @@ For a path compiled into a program:
 Append with
 .Ql += .
 A change rebuilds what they affect.
+.It Va YACC , Va LEX
+The grammar tools run on
+.Pa .y
+and
+.Pa .l
+sources.
+Default: those of the system's
+.Pa sys.mk .
 .It Va DEBUG_FLAGS
 Usually
 .Fl g .
@@ -143,7 +151,17 @@ Default: a timestamp and process id.
 Set it to correlate with a CI build number.
 .El
 .Ss Targets
-.Bl -tag -width "run"
+.Bl -tag -width "bundle"
+.It Cm bundle
+.Cm install ,
+then the third-party libraries the installed programs load, copied beside them.
+Needs
+.Va DESTDIR ;
+see
+.Xr mk.workspace.mk 5 .
+On ELF systems, a copied library with a run path of its own that does not lead
+to the tree needs
+.Xr patchelf 1 .
 .It Cm run
 .Va PROGRAM Ns = Ns Ar name Op Va ARGS Ns = Ns Ar args
 runs a program through the build environment, from any directory of the

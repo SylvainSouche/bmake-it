@@ -171,8 +171,9 @@ invocation:
    triggers recompilation of the `.o` files that actually depend on it,
    not a full module rebuild (`REQ-mkdep-style-header-dependency-tracking-req`).
 
-Exact generated filenames, staleness-detection mechanism, and
-regeneration triggers for **both** caches are deliberately deferred
-until real `bsd.*.mk`/FreeBSD's `build.*.mk` infrastructure can be
-checked hands-on for what they already provide
-(`OBS-cache-mechanism-needs-empirical-check`).
+Both were left to be settled by experiment
+(`OBS-cache-mechanism-needs-empirical-check`). What was built: the order is
+computed by `scripts/gen-fw-order.sh` and `gen-mod-order.sh` into
+`.gen-fw-order.mk` and `.gen-mod-order.mk`, and header dependencies by the
+compiler's own `-MMD -MP` into `obj/<name>.d`
+(`REQ-header-dependency-tracking-req`).

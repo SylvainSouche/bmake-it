@@ -58,7 +58,8 @@ the BSD guests and the cross cells; the workflow's header says what each needs.
   `/usr/bin/make` on the BSDs), and are *blocked*, with the reason, on any
   other host. On a FreeBSD machine: `pkg install pkgconf gcc cmake-core
   doxygen atf` (clang, make and kyua are in the base system), then
-  `sh matrix.sh run 'native-freebsd_host-*'`.
+  `sh matrix.sh run 'native-freebsd_host-*'`. Cases 128 and 129 bundle fully
+  only with `patchelf` (`apt install patchelf`, `pkg install patchelf`).
 - **Cells** are in `matrix.tsv`. A *native* cell runs the whole suite inside the
   platform; a *cross* cell builds Hello for the target and then executes it
   there. A cell that cannot run is listed with its reason (an amd64 BSD guest
@@ -407,7 +408,10 @@ that (how the 2026-10-26 Cygwin changes were repacked).
 | 125 | copy-up writes a new file each time (`scripts/diff-aware-copy.sh`): a program run from the framework's and the workspace's `bin/`, rebuilt, runs again and prints its new output; its copies are new files (macOS killed a rebuilt program copied onto the old file); no temporary copy is left |
 | 126 | `mk/` reached through a symlink in a directory with no `scripts/` beside it: a build, then `bmake run` from the workspace and from a module directory (`run` collapsed `mk/..` as text and did not find `run-exec.sh`); then a test program built with the bundled ATF, whose build script did the same |
 | 127 | `bmake -j8` does what `bmake` does: clean builds (a library of eight sources, a program with a grammar and a scanner) build everything; a compile error fails the build, skipped modules and frameworks are all reported and the independent ones built; `-j8 test` with the bundled ATF built once. Before the fix a clean `-j` build built nothing and reported success |
+| 128 | `bmake bundle` (`docs/spec/95-installation-and-packaging.md`): a program loading a third-party library built outside the workspace, which loads a second one, bundled, moved and run with the packages and workspace gone; a rebuilt package replaces the old copy; `BUNDLE_SYSTEM_LIBS`; from a module; refused without `DESTDIR`. MSVC: the static runtime (nothing to carry) and `/MD` (`vcruntime140.dll` carried) |
+| 129 | `bmake bundle` of a Qt program: on macOS an application (`macdeployqt`), on Windows `windeployqt`, elsewhere copied with `qt.conf`; moved and run with no environment, it starts its platform plugin, finds its translation, the JPEG plugin and TLS, and loads nothing from outside the tree but the system; bundling twice; on macOS `APP_PROGRAM`, `APP_NAME`, `APP_ID`, `APP_VERSION`. Skips without Qt 6 (on Windows without `QT_PREFIX`) |
 | 130 | import staging of a package whose files are read-only (FreeBSD's base libraries): a library found through a link and under its own name, then the package replaced and staged over the earlier copies; the program and the header are the new ones and no copy is refused |
+| 131 | The documentation map (`docs/freshness.map`, `tests/harness/check-docs.sh`): every section has its line; a changed source, a section with no line, a line with no section and a source that is gone are each reported. Staleness of the tree itself is not checked |
 | 111 | `DELAYLOAD`: a library's default and a consumer's override both ways; a program starts without its DLL and fails at the first call; the spec's failure hook names the DLL; a data export, a misspelt library, a bad value and a static library are refused; an imported DLL is named from its import library, and refused under GNU ld; where delay loading does not exist, a default does nothing and an explicit yes says so |
 
 Exit code 77 from `run.sh` is treated as SKIP.

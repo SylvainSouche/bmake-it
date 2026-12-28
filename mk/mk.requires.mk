@@ -33,11 +33,9 @@
 # project's existing CC/CXX-resolution and IMPORT=pkg:-resolution
 # failure style. No Find-module system, no version constraints, no per-
 # platform install-command database -- "just check or error", not all
-# that plumbing. Deliberately not cross-sysroot-aware: checks the HOST's
-# own pkg-config/PATH/CC, same as IMPORT=pkg:'s own non-cross-aware
-# fallback -- for a genuinely cross-compiled target this answers "is it
-# present for a native build," not "is it present in the target's own
-# sysroot".
+# that plumbing. In a cross build the pkg-config asked is the target's, as for
+# IMPORT=pkg: (test case 100); a program found by `command -v` is the build
+# host's.
 #
 # requires-header-prefix-probe-req: a header: entry that neither compiler
 # attempt finds is ALSO accepted when it exists under <prefix>/include for

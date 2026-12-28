@@ -10,8 +10,7 @@ program; `QT_TRANSLATIONS_DIR` in the makefile moves them, for example to
 On Windows, add `QT_PREFIX=<folder of the unpacked Qt kit>` and use the compiler
 the kit was built for (see "Windows" below). Test case `119-qt-qtedit` builds it
 and runs its self test.
-A clean `bmake -j` fails on any module, Qt or not (`.inputs-hash` is not
-made in time): build serially.
+`bmake -j8` builds it too.
 
 | Feature | Qt parts | What the build must do |
 |---|---|---|
@@ -34,6 +33,17 @@ Translation files are looked for in this order: `--i18n-dir`, `$QTEDIT_I18N_DIR`
 `<program>/translations`, `<program>/../share/qtedit/translations`, the
 platform data directories. A language with no file falls back to English and
 `--i18n-report` says where it looked.
+
+## Installing and bundling
+
+```
+bmake install DESTDIR=/tmp/stage PREFIX=/opt/qtedit   # uses the system's Qt
+bmake bundle  DESTDIR=/tmp/stage PREFIX=/opt/qtedit   # carries Qt with it
+```
+
+On macOS the bundle is `qtedit.app`. It holds the platform plugin the program
+needs on screen, not the `offscreen` one, so the self test below is for the
+build tree. See `docs/spec/95-installation-and-packaging.md`.
 
 ## Self test (no display, no network)
 

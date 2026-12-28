@@ -47,16 +47,37 @@ BSD-make-native equivalent, introduced by this project.
 | `FETCH_BUILD_CMD=<shell command>` | Required when `FETCH_BUILD=custom`; run verbatim, cwd the resolved work tree, with `BMK_FETCH_SRCDIR`/`BMK_FETCH_BUILD_DIR`/`BMK_FETCH_INSTALL_PREFIX` exported | New (`REQ-fetch-build-req`) |
 | `REQUIRES=<name> [<name> ...]` | Same as the executable role — external prerequisite software this module needs already installed, checked not acquired. See `27-prerequisite-software.md` | New (`REQ-requires-software-prereq-req`, `REQ-requires-header-form-req`) |
 | `SHLIB_MAJOR=<n>` | Major version for the shared library. Reused directly from real BSD `bsd.lib.mk` | Reused native (`REQ-shlib-major-minor-cross-platform-emission-req`) |
-| `SHLIB_MINOR=<n>` | Optional minor version | Reused native |
+| `SHLIB_MINOR=<n>` | Accepted and listed by `help`; nothing reads it yet | Reused native |
 | `PLATFORMS=[!][-]<os[_arch]> ...`, `TOOLCHAINS=[!][-]<toolchain> ...`, `REASON.<entry>=<text>` | Where this is built: a plain entry means only these (others skipped quietly), `-` excludes quietly, a leading `!` makes the entry an error instead of a skip. See `28-platform-toolchain-constraints.md` | New (`REQ-platform-list-grammar-req`, `REQ-platform-constraint-evaluation-req`, `REQ-constraint-reason-message-req`) |
 
 `SHLIB_MAJOR`/`SHLIB_MINOR` is the single cross-platform source of
-truth: on FreeBSD/Linux it produces `libfoo.so.MAJOR[.MINOR]` with the
-standard symlink chain (unchanged `bsd.lib.mk` behavior); on macOS it
+truth for the name (`SHLIB_MINOR` is not used): on FreeBSD/Linux it
+produces `libfoo.so.MAJOR` with the `libfoo.so` link; on macOS it
 produces `libfoo.MAJOR.dylib` with a matching symlink **and** feeds the
-same numbers into the linker's native `-compatibility_version`/
+same number into the linker's native `-compatibility_version`/
 `-current_version` flags, since that's macOS's actual ABI-compatibility
 mechanism, not just a filename convention.
+
+## Other module macros
+
+| Macro | Meaning |
+|---|---|
+| `SRCS=<file> ...` | Sources, relative to `src/`; default: every C, C++, yacc and lex file there |
+| `IMPORT_LIB=none` | A header-only import (`25-imported-libraries.md`) |
+| `IMPORT_PREFIX=`, `IMPORT_CFLAGS=`, `IMPORT_LIBS=` | Resolve an import from a hook file, before `IMPORT=` (`25-imported-libraries.md`) |
+| `DELAYLOAD=yes\|no`, `DELAYLOAD.<lib>=yes\|no` | Delay-loaded DLLs on Windows (`man mk.delayload.mk`) |
+| `QT_MODULES=`, `QT_VERSION=`, `QT_PREFIX=`, `QT_MOC_HEADERS=`, `QT_TRANSLATIONS_DIR=`, `MOC=`, `UIC=`, `RCC=`, `LRELEASE=` | Qt (`90-qt-development.md`) |
+| `TEST=<name>`, `TEST_LINK=library\|objects`, `BMK_ATF=installed\|bundled` | Tests (`80-unit-testing.md`) |
+
+## Install, bundle, runs and reports
+
+| Variable | Meaning |
+|---|---|
+| `DESTDIR=`, `PREFIX=`, `INSTALL_DEV=yes` | `install` (`95-installation-and-packaging.md`) |
+| `BUNDLE_SYSTEM_LIBS=`, `BUNDLE_LIBS=`, `QT_PLUGINS_DIR=` | `bundle` |
+| `APP_PROGRAM=`, `APP_NAME=`, `APP_ID=`, `APP_VERSION=`, `APP_ICON=` | The macOS application `bundle` makes for a Qt program |
+| `PROGRAM=`, `ARGS=` | `run` (`40-cli-reference.md`) |
+| `REPORT=yes`, `FAIL_FAST=yes`, `RUN_ID=` | Reports and run names (`40-cli-reference.md`) |
 
 ## Link driver selection (`mk.prog.mk`/`mk.lib.mk`)
 
