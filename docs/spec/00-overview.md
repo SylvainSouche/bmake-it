@@ -72,39 +72,35 @@ than left open:
 - **Scope is userland only** — no kernel modules/drivers, no Darwin/XNU
   kernel development (`REQ-userland-only-scope`).
 
-## Phase 1 concrete targets
+## Concrete targets
 
-Exactly four (`REQ-phase1-concrete-targets`):
+The first scope was exactly four keys (`REQ-phase1-concrete-targets`):
+`macos-arm64`, `macos-arm64-gcc`, `freebsd-amd64`, `freebsd-amd64-gcc`. Linux,
+NetBSD, Windows and the other architectures have been added since; what is
+verified where is in `29-cross-platform-builds.md`.
 
-- `macos-arm64` (llvm, default) / `macos-arm64-gcc`
-- `freebsd-amd64` (llvm, default) / `freebsd-amd64-gcc`
+A macOS `.app` bundle is made by `bmake bundle` for a Qt program
+(`95-installation-and-packaging.md`); other output is plain programs and
+libraries.
 
-macOS output is plain command-line tools/libraries — `.app` bundle output
-is deferred (`REQ-app-bundle-deferred-req`).
+## Deferred / out of scope
 
-## Deferred / out of scope (not designed, not blocking)
-
-- OpenBSD, NetBSD, per-distro Linux labeling (`REQ-os-label-set-req`)
+- OpenBSD, per-distro Linux labeling (`REQ-os-label-set-req`)
 - Kernel modules/drivers, Darwin/XNU kernel development
   (`REQ-userland-only-scope`)
-- macOS `.app` bundle output (`REQ-app-bundle-deferred-req`)
 - Linux libc beyond the glibc default (musl always explicit —
   `REQ-linux-libc-default-glibc-req`)
 - Java, Fortran, IDL, Express (`REQ-supported-languages`)
-- `make port`'s actual generation mechanism (`REQ-make-port-deferred-req`
-  — its *category*, source-recipe not binary package, is settled:
-  `REQ-port-target-is-source-recipe-not-binary-package-req`)
-- Package versioning/maintainer metadata
-  (`REQ-tests-docs-versioning-deferred-req`) — test infrastructure and
-  documentation generation, originally deferred by the same REQ, are now
-  implemented; see `70-documentation-generation.md` and
-  `80-unit-testing.md`
-- Cycle detection across `PREREQS`/`LIBS` dependency graphs — explicitly
-  undefined behavior for now (`REQ-prereqs-misorder-no-validation-req`)
-- Cross-filesystem `make install` (`REQ-install-requires-prebuilt-target-req`)
+- The package-format targets, `port` included, which is a source recipe and not
+  a binary package (`REQ-port-target-is-source-recipe-not-binary-package-req`):
+  decided, not implemented (`95-installation-and-packaging.md`)
 - `mkGetPreq`/`mkCopyPreq`-style commands, identity-card file, 4-level
   header visibility — **rejected outright**, not deferred (see NREQs
   above)
+
+A cycle in the `PREREQS=` or `LIBS=` graph stops the build with the names
+involved; the order of the names in one list is not checked
+(`REQ-prereqs-misorder-no-validation-req`).
 
 See `05-setup-and-administration.md` for installing and configuring Bmake It
 and the environments it builds and tests in (draft), `10-directory-layout.md` for the concrete tree, `20-headers-and-linking.md`
@@ -120,5 +116,7 @@ error), `30-build-sequence.md` for build
 ordering, `40-cli-reference.md` for `make` usage, `50-makefile-macros.md`
 for the full macro reference, `70-documentation-generation.md` for
 `bmake docs`, `80-unit-testing.md` for `bmake test`, and
-`90-qt-development.md` for Qt application support (spec-only, not yet
-implemented).
+`81-atf-feature-matrix.md` for what the bundled ATF covers,
+`85-names-and-paths.md` for names with spaces and punctuation,
+`90-qt-development.md` for Qt applications, and
+`95-installation-and-packaging.md` for `install`, `bundle` and packaging.

@@ -88,11 +88,8 @@ default search paths (e.g. MacPorts pkg-config already defaulting to
 `PKG_CONFIG_SYSROOT_DIR`/`PKG_CONFIG_LIBDIR` are set from the same
 `BMK_<OS>_SYSROOT=` variable `mk.toolchain.llvm.mk`'s own cross branches
 already require, and `PKG_CONFIG_PATH` is left unset so host `.pc`
-files are never read. Implemented per spec, **not empirically verified
-end-to-end** — no foreign sysroot with real `.pc` files was available to
-test against; cross-compilation itself is out of scope this round
-beyond keeping this behavior correct (matches the project's existing
-cross-compilation status — stubs for most non-Windows targets).
+files are never read. Test case 100 checks this with sysroots of `.pc` files,
+compiling nothing.
 
 **Step 4 (probing)** derives candidate prefixes from `_TOOL_PREFIXES:H`
 (the dirname of each already-defined `bin/` entry), not a second prefix
@@ -403,11 +400,6 @@ the same treatment for its consumers.
 - **Header transitivity** — explicitly rejected: if framework A has
   `PREREQS=B` and B's public headers `#include` C's, A must list
   `PREREQS=C` itself. No transitive `PREREQS=` resolution.
-- **`install`/packaging** rewriting dylib install names for imported
-  shared libraries, or an opt-out from staging a system library into a
-  packaging tree — explicitly parked, not decided: to be tackled once
-  the cross-platform test harness itself is dealt with seriously, not
-  before. Also moot today in a different sense: there is no
-  `distrib`/packaging target implemented at all yet
-  (`pkg`/`deb`/`rpm`/`msi` remain structural placeholders per
-  `README.md`'s own Status section).
+- **An imported library is not installed.** `bmake install` relies on the
+  system for it, and `bmake bundle` copies it beside the programs and rewrites
+  its references (`95-installation-and-packaging.md`).

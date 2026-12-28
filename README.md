@@ -11,34 +11,53 @@ A BSD-make-based, cross-platform build system for C/C++ (and lex/yacc),
 inspired by Dassault Systèmes RADE/`mkmk` concepts (workspaces, frameworks,
 modules, prerequisites) while staying idiomatic to BSD make. Shorthand: `bmk`.
 
+## Documentation
+
+| For | Read |
+|---|---|
+| Learning it, with examples and a settings reference | [docs/manual.pdf](docs/manual.pdf) |
+| Looking something up | `man bmake-it`, and a page per `mk` file (`man mk.lib.mk`) |
+| The exact rules, with the requirement behind each | [docs/spec/](docs/spec/), starting at [00-overview.md](docs/spec/00-overview.md) |
+| What the current level of a project offers | `bmake help` |
+| What each version holds | [VERSION.md](VERSION.md) |
+
+[docs/freshness.map](docs/freshness.map) records when each section was last read
+against the files it describes. After a change, this lists the sections to read
+again, and `stamp` records that you did:
+
+```sh
+sh tests/harness/check-docs.sh
+sh tests/harness/check-docs.sh stamp docs/manual.tex 'Qt Applications / Finding Qt'
+```
+
+## Features
+
+- C, C++, lex and yacc; workspaces, frameworks and modules found by convention,
+  built in dependency order; a change rebuilds what it affects.
+- macOS, Linux, FreeBSD, NetBSD and Windows (Cygwin, mingw-w64 and MSVC output),
+  with cross builds from a sysroot.
+- Third-party libraries: from `pkg-config`, from a prefix, or fetched, checked,
+  patched and built.
+- Qt applications without `qmake` or CMake.
+- Unit tests (ATF and Kyua) with JUnit reports, also on a remote target;
+  sanitizers; HTML build and test dashboards; Doxygen documentation.
+- Relocatable `install`, and `bundle`, which carries the third-party libraries.
+
 ## Layout
 
 ```
-mk/                      # role makefiles
-├── mk.common.mk          # host/target detection, OS_ARCH key, shared defs
-├── mk.toolchain.llvm.mk  # LLVM/clang toolchain bundle
-├── mk.toolchain.gcc.mk   # GNU gcc toolchain bundle
-├── mk.toolchain.msvc.mk  # MSVC toolchain bundle (tier 1, native Windows)
-├── mk.vcvarsall.mk       # MSVC environment auto-discovery
-├── mk.workspace.mk       # workspace role (PARENT_WS=, framework discovery)
-├── mk.framework.mk       # framework role (PREREQS=, module discovery+order)
-├── mk.prog.mk            # executable module (PROG=, LIBS=)
-├── mk.lib.mk             # library module (LIB=, LIB_SHARED=, INCL=, SHLIB_*)
-├── mk.delayload.mk       # DELAYLOAD=, DELAYLOAD.<lib>= (Windows linkers)
-man/                     # a manual page per mk file; start with bmake-it(7)
-├── mk.docs.mk            # `bmake docs` — Doxygen generation + tag-file cross-linking
-├── mk.test.mk            # `bmake test` (REPORT=yes for HTML) — ATF/Kyua unit tests
-└── mk.local.mk           # per-level mk/ hook-file cascade (pre.mk/local.mk)
-include/                 # bmk_export.h (portable dllexport/dllimport macros)
-scripts/                 # gen-mod-order.sh, gen-fw-order.sh, MSVC wrappers
-examples/myworkspace/    # worked example (System + Hello frameworks)
-tests/                   # script-driven test harness for mk/*.mk itself
-docs/
-├── spec/                 # design specification (00-overview.md … 90-*.md)
-└── manual.tex            # LaTeX package manual
-project-model/           # discovery-driven-dev project model (see below)
-VERSION                  # the current version
-VERSION.md               # what each version holds, and how they are numbered
+mk/                  # the make files: one per role (workspace, framework, prog,
+                     # lib, tst), one per toolchain, one per feature
+man/                 # a manual page per mk file; start with bmake-it(7)
+include/             # bmk_export.h (portable dllexport/dllimport macros)
+scripts/             # helpers the make files call, and install-env.sh
+contrib/atf-bmk/     # the ATF that Bmake It can build itself
+examples/            # myworkspace (two frameworks), qtedit (a Qt editor)
+tests/               # the suite for mk/ itself, and the platform matrix
+docs/spec/           # design specification
+docs/manual.tex      # the manual
+project-model/       # requirements and decisions (see Methodology)
+VERSION, VERSION.md  # the current version, and what each holds
 ```
 
 ## Prerequisites
@@ -66,9 +85,13 @@ packages neither: build them with `tests/harness/provision/build-atf-kyua.sh`
 (ATF 0.23, Lutok 0.6.1, Kyua 0.14.1 into `/usr/local`) after installing the
 Cygwin packages `lua` and `liblua-devel` at 5.4.4 (test versions — stable is
 5.3, which Lutok 0.6 does not take), `libsqlite3-devel` and `sqlite3`. Bmake
-It finds ATF beside the Kyua it runs. On Windows `bmake test` is for Cygwin
-output; for `ABI=mingw` and `TOOLCHAIN=msvc` output it stops with the reason
-(the ATF there is a Cygwin library).
+It finds ATF beside the Kyua it runs. On Windows, mingw-w64 and MSVC test
+programs run under that Kyua too, with an ATF that Bmake It builds itself
+(`BMK_ATF=bundled` asks for it anywhere).
+
+Qt modules need Qt 6 (MacPorts `qt6-qtbase qt6-qttools`; Debian `qt6-base-dev
+qt6-base-dev-tools qt6-l10n-tools`; on Windows an unpacked kit named by
+`QT_PREFIX=`). `bmake bundle` can need `patchelf` on Linux and the BSDs.
 
 ### Toolchain tiers
 
@@ -162,6 +185,21 @@ parallel bmake, a command's error messages come out on standard output, among
 `--- target ---` lines. `bmake run` is never parallel: the program keeps your
 terminal and its own output.
 
+### Installing and bundling
+
+```
+bmake install DESTDIR=/tmp/stage PREFIX=/opt/demo
+bmake bundle  DESTDIR=/tmp/stage PREFIX=/opt/demo
+```
+
+`install` puts a relocatable tree in `DESTDIR` + `PREFIX` and relies on the
+system for third-party libraries. `bundle` does the same and copies those
+libraries beside the programs, so the tree runs on a machine without them. Qt
+comes with its plugins; on macOS the result is an application, `<name>.app`.
+On Linux and the BSDs it can need `patchelf`, and says so when it does.
+Details and limits:
+[docs/spec/95-installation-and-packaging.md](docs/spec/95-installation-and-packaging.md).
+
 ## Quick start
 
 ```sh
@@ -179,6 +217,16 @@ Run the example binary:
 LD_LIBRARY_PATH=build/linux-amd64/lib ./build/linux-amd64/bin/hello
 # → Hello, Bmake It!
 ```
+
+Start a new workspace by hand, or let Bmake It write the makefiles:
+
+```sh
+bmake add-parent WS=/abs/path/to/other/workspace   # build on another workspace
+bmake add-prereq FW=System                         # from a framework: use another
+```
+
+Set variables **before** the `.include` in every makefile; one set after it may
+not be seen.
 
 Generate docs and run unit tests (from a framework or module directory):
 
@@ -236,85 +284,23 @@ bmake TOOLCHAIN=gcc ABI=mingw    # x86_64-w64-mingw32-gcc            → build/w
 
 ## Status
 
-Implements the design described in `docs/spec/`. Known limitations:
+In use, and tested by the suite in `tests/` (about 130 cases) on macOS, FreeBSD,
+Linux and Windows; NetBSD is covered by the platform matrix. The version is in
+`VERSION`. Known limits:
 
-Round-5 lasviewer fixes (see `docs/spec/25`, `27`, `40`): `REQUIRES=header:` also
-probes the tool prefixes the import uses; a framework whose `PREREQS=` failed is
-skipped with a one-line reason; each module is entered once per workspace build
-(`all copy-up` is a single invocation, module-order discovery one `bmake -V`);
-progress messages print only when work happened.
-
-- Cross-compilation toolchains are stubs (host compiler used) for most
-  non-Windows targets; real path tables for phase-1 targets need filling on
-  FreeBSD/macOS hardware.
-- Cycle detection reports failure rather than being silent (prototype
-  behaviour).
-- Packaging targets (`pkg`, `port`, …) and full `share/` overlay testing
-  are structural placeholders. `install DESTDIR=`/`distrib` rewriting
-  install names for imported shared libraries (or an opt-out from
-  staging a system library into a packaging tree) is explicitly parked
-  until the cross-platform test harness itself is tackled seriously.
-- Header dependency tracking (`-MMD -MP`, a header change rebuilds
-  exactly the affected objects) works for every toolchain; under MSVC the
-  `cl.exe` wrapper writes the same dependency file from `/showIncludes`.
-- Imported libraries (`IMPORT=`, see `docs/spec/25-imported-libraries.md`)
-  cache their `pkg-config` resolution per module (a second build with
-  nothing relevant changed makes no `pkg-config` calls at all). Only a
-  successful resolution is cached, and a cached one is dropped when its
-  `.pc` file changes or disappears: installing, upgrading or removing a
-  package needs no cache to clear. The `pkg-config` asked is the one for
-  the output being built (`x86_64-w64-mingw32-pkg-config` for
-  `ABI=mingw`; `PKG_CONFIG=` overrides). `LIBS=<name>` link transitivity
-  (own and imported libraries alike) is implemented; header transitivity
-  is not — a framework must list every framework whose headers it
-  actually `#include`s, not just its direct one. A `PROG`/shared `LIB`
-  relinks when a `LIBS=` entry's actual resolved file changes, including
-  one rebuilt in another, `PREREQS=`-visible framework (see
-  `docs/spec/20-headers-and-linking.md`) — found missing in real use
-  (a stale binary silently kept passing) and fixed.
-- `IMPORT=fetch:`/`fetch-bin:` (see
-  `docs/spec/26-fetched-external-sources.md`) fetches, verifies
-  (SHA-256), extracts, and optionally patches a public library's source
-  or a prebuilt release at build time, BSD-ports style. `FETCH_BUILD=
-  autotools|cmake|meson|custom` delegates the fetched source to its own
-  build system instead of compiling it as `SRCS=`, for a real project
-  too complex for a hand-picked source list — the upstream build gets
-  only toolchain-level flags (never this module's own consumer-side
-  link flags, which broke CMake's own compiler check), plus
-  `CMAKE_PREFIX_PATH`/`PKG_CONFIG_PATH` covering sibling `FETCH_BUILD=`
-  modules' own install prefixes and, on macOS, a probed (not assumed)
-  `MACOSX_DEPLOYMENT_TARGET`. Cross-compiling via `FETCH_BUILD=cmake`/
-  `meson` is not implemented (CC/CXX's cross flags are silently dropped
-  rather than erroring); `autotools` cross-compiles correctly.
-  `WRKSRC=` override for a multi-top-level-directory archive,
-  `FETCH_PATCH_ARGS=`, and `MASTER_SITES=`-style mirror-list indirection
-  are not implemented; `install`/`distrib` interaction is parked with
-  the rest of that work.
-- `REQUIRES=<name> [<name> ...]` (see
-  `docs/spec/27-prerequisite-software.md`) declares external software a
-  module needs already installed — not fetched, imported, or staged by
-  Bmake It, just checked (`pkg-config --exists` then `command -v`) and
-  errored on cleanly if missing. No version constraints, no per-platform
-  install-command mapping, and not cross-sysroot-aware (checks the build
-  host, not a cross target's own sysroot).
-- A shared `IMPORT=pkg:` resolution uses plain `pkg-config --libs`, not
-  `--libs --static`'s full transitive closure, which could reference an
-  unrelated dependency with no `-L` of its own and break the link (see
-  `docs/spec/25-imported-libraries.md`). `IMPORT_LIB=none` declares a
-  header-only import (no `lib<LIB>.*` anywhere, by design — glm's real
-  case), which a consumer may name in `LIBS=` to build it first and see its
-  headers, nothing being linked; `IMPORT_HEADERS=` accepts a shell glob, staging every match
-  (GDAL's ~150 loose headers). A `fetch:` (source kind) module's own
-  resolved work tree root is on its include path automatically (no
-  hand-written hook needed for Dear ImGui's own `backends/` layout, see
-  `docs/spec/26-fetched-external-sources.md`), and a second, unchanged
-  build of one is a genuine no-op (a `.PHONY` fetch prerequisite used to
-  force every object to recompile on every build, regardless of whether
-  anything had actually changed). `bmake docs` (see
-  `docs/spec/70-documentation-generation.md`) skips a `DOCS=no`
-  framework or one with no public headers, and its workspace landing
-  page lives under `build/docs/`, never colliding with a project's own
-  hand-written `docs/`.
+- **Packaging**: `install` and `bundle` work; targets for package formats (`pkg`,
+  `deb`, `rpm`, `msi`, `port`) are designed and not implemented. Binaries are
+  signed ad hoc only.
+- **Cross builds** use LLVM and a sysroot you provide; `gcc` cross-compiles to
+  Windows (mingw-w64) only. `FETCH_BUILD=cmake` or `meson` does not carry the
+  cross flags to the fetched project (except mingw-w64 output).
+- **Headers are not transitive**: a framework lists in `PREREQS=` every framework
+  whose headers it includes. Libraries are: `LIBS=` adds a library's own.
+- **`REQUIRES=`** checks presence only, not versions.
+- **Qt**: no cross builds, no Cygwin runtime, no `TOOLCHAIN=gcc` on FreeBSD; not
+  tried with Qt 5 or on NetBSD.
+- **ATF for native Windows** lacks what needs `fork(2)`
+  ([the matrix of features](docs/spec/81-atf-feature-matrix.md)).
 
 ## Methodology
 

@@ -240,7 +240,7 @@ _BMK_LINK_PROG: .USEBEFORE
 		esac; \
 		[ "$$_skip" = no ] && set -- "$$@" "$$_f"; \
 	done; \
-	[ "$$_inst" = no ] || set -- "$$@" ${_INST_RPATH_PROG}; \
+	[ "$$_inst" = no ] || { if [ -n "${_BMK_BUNDLE:U}" ]; then set -- ${_INST_RPATH_PROG} "$$@"; else set -- "$$@" ${_INST_RPATH_PROG}; fi; }; \
 	echo ${_CCLINK:Q} -o ${.TARGET} ${OBJS} "$$@"; \
 	${_CCLINK} -o ${.TARGET} ${OBJS} "$$@"
 

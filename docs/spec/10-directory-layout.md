@@ -165,11 +165,10 @@ and `/usr/<triple>/bin`, whichever exist. `run` invoked from a framework
 or module directory keeps `ABI=` when it re-executes at the workspace
 root.
 
-**Not yet handled:** `bmake install` puts the workspace's own DLLs next to
-the programs but not these runtime DLLs: an installed mingw program needs
-the toolchain on `PATH`. `bmake bundle` (decided, not implemented) adds them
-(`OBS-install-packaging-runtime-distributables-obs`,
-`95-installation-and-packaging.md`).
+`bmake install` puts the workspace's own DLLs next to the programs but not
+these runtime DLLs, which belong to the toolchain: an installed mingw program
+needs them on `PATH`. `bmake bundle` carries them
+(`95-installation-and-packaging.md`).
 
 Phase-1 concrete keys: `macos-arm64`, `macos-arm64-gcc`, `freebsd-amd64`,
 `freebsd-amd64-gcc`. Architecture labels use each platform's native name
@@ -194,16 +193,16 @@ fully regenerable from source.
 | Build output subdirs | `obj/` (module only), `bin/`, `lib/`, `share/` at every level; `include/` (generated only, module+framework) | `REQ-build-output-mirrors-prefix-layout`, `REQ-module-level-build-subdirs-req` |
 | `obj/*.d` | Per-source header dependency file (gcc/clang `-MMD -MP`), `.include`d automatically on the next build; not produced under `TOOLCHAIN=msvc` | `REQ-header-dependency-tracking-req` |
 | Packaging staging root | `distrib/<KEY>/{bin,lib,share}/`, same key scheme as `build/` | `REQ-distrib-dir-for-packaging-staging-req` |
-| Program/library naming | `NAME`/`libNAME.*`; versioned via `SHLIB_MAJOR`/`SHLIB_MINOR`, platform-native emission | `REQ-shlib-major-minor-cross-platform-emission-req` |
+| Program/library naming | `NAME`/`libNAME.*`; versioned via `SHLIB_MAJOR`, platform-native emission | `REQ-shlib-major-minor-cross-platform-emission-req` |
 | Resource source | `share/{common,<os>,<os>_<arch>}/`, 3-layer overlay copy | `REQ-share-dir-fallback-hierarchy`, `REQ-share-overlay-copy-order` |
 
 `build/<KEY>/{bin,lib,share}` deliberately mirrors a real install-prefix
 layout (`/usr/local/{bin,lib,share}`, `/opt/local/{bin,lib,share}` under
 MacPorts) — not an arbitrary convenience structure
-(`REQ-build-output-mirrors-prefix-layout`). A macOS `.app` bundle would
-need a structurally different layout (`Contents/MacOS`, `Contents/
-Frameworks`, `Contents/Resources`) — deferred, not designed
-(`REQ-app-bundle-deferred-req`).
+(`REQ-build-output-mirrors-prefix-layout`). A macOS `.app` has another layout
+(`Contents/MacOS`, `Contents/Frameworks`, `Contents/Resources`): the build tree
+does not take it; `bmake bundle` makes it in the staging directory
+(`95-installation-and-packaging.md`).
 
 Resource staging (`share/`) is a **layered overlay copy**, not a
 pick-one-directory selection: `common/` copies first, then `<os>/` on top

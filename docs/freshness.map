@@ -1,0 +1,156 @@
+# When each section of the documentation was last checked against what it
+# describes. Read by tests/harness/check-docs.sh, which lists the stale ones:
+#     sh tests/harness/check-docs.sh
+# After reading a section against its sources (and fixing it):
+#     sh tests/harness/check-docs.sh stamp <document> "<section>"
+# Stamp only what was read. A new section gets a line: never | - | ...
+#
+# checked (UTC) | digest of the sources | document | section | sources
+never | - | docs/manual.tex | Overview / What Bmake It Is | -
+never | - | docs/manual.tex | Overview / Design Philosophy | mk/mk.common.mk mk/mk.lib.mk
+never | - | docs/manual.tex | Overview / The Domain Model | mk/mk.workspace.mk mk/mk.framework.mk mk/mk.prog.mk mk/mk.lib.mk
+never | - | docs/manual.tex | Overview / Platform and Language Scope | mk/mk.common.mk mk/mk.toolchain.*.mk
+never | - | docs/manual.tex | Setting Up / What Every Host Needs | mk/mk.common.mk mk/mk.paths.*.mk
+never | - | docs/manual.tex | Setting Up / Per Host | mk/mk.paths.*.mk tests/harness/provision/build-atf-kyua.sh
+never | - | docs/manual.tex | Setting Up / Pointing Your Make at Bmake It | scripts/install-env.sh
+never | - | docs/manual.tex | Setting Up / Checking the Setup | tests/harness/run-tests.sh examples/myworkspace/makefile
+never | - | docs/manual.tex | Setting Up / Languages and Scope | mk/mk.prog.mk mk/mk.lib.mk
+never | - | docs/manual.tex | Basic Tasks / Everyday Commands | mk/mk.common.mk mk/mk.workspace.mk mk/mk.help.mk scripts/run-exec.sh
+never | - | docs/manual.tex | Basic Tasks / What a Build Leaves Behind | mk/mk.common.mk mk/mk.workspace.mk mk/mk.framework.mk
+never | - | docs/manual.tex | Basic Tasks / Adding a Module | mk/mk.prog.mk mk/mk.lib.mk
+never | - | docs/manual.tex | Basic Tasks / Directory Layout at a Glance | mk/mk.workspace.mk mk/mk.framework.mk mk/mk.prog.mk mk/mk.lib.mk
+never | - | docs/manual.tex | Basic Tasks / Creating a Workspace | mk/mk.workspace.mk
+never | - | docs/manual.tex | Basic Tasks / Creating a Framework | mk/mk.framework.mk scripts/gen-fw-order.sh mk/mk.searchpaths.mk
+never | - | docs/manual.tex | Basic Tasks / Creating a Module | mk/mk.prog.mk mk/mk.lib.mk
+never | - | docs/manual.tex | Basic Tasks / Header Visibility | mk/mk.searchpaths.mk mk/mk.prog.mk mk/mk.lib.mk
+never | - | docs/manual.tex | Basic Tasks / Building | mk/mk.workspace.mk mk/mk.framework.mk mk/mk.common.mk
+2026-12-28T09:00Z | 656748d08c69 | docs/manual.tex | Basic Tasks / Cleaning | mk/mk.workspace.mk mk/mk.framework.mk mk/mk.prog.mk mk/mk.lib.mk
+never | - | docs/manual.tex | Advanced Tasks / A Real Workspace: OpenRider | -
+never | - | docs/manual.tex | Advanced Tasks / Using a Library From the System | mk/mk.lib.mk
+never | - | docs/manual.tex | Advanced Tasks / Fetching and Compiling Third-Party Sources | mk/mk.lib.mk
+never | - | docs/manual.tex | Advanced Tasks / How an Import Is Resolved | mk/mk.lib.mk mk/mk.paths.*.mk
+never | - | docs/manual.tex | Advanced Tasks / Requiring Software Already on the Host | mk/mk.requires.mk scripts/requires-report.sh
+never | - | docs/manual.tex | Advanced Tasks / Restricting Where a Module Is Built | mk/mk.constraints.mk mk/mk.constraint-axis.mk mk/mk.skipped.mk
+never | - | docs/manual.tex | Advanced Tasks / Delay-Loaded DLLs (Windows) | mk/mk.delayload.mk
+never | - | docs/manual.tex | Advanced Tasks / Project-Wide Rules: Hook Files | mk/mk.local.mk
+never | - | docs/manual.tex | Advanced Tasks / Documentation | mk/mk.docs.mk
+never | - | docs/manual.tex | Advanced Tasks / Workspace Builds, Reports and Continuous Integration | mk/mk.workspace.mk mk/mk.common.mk
+never | - | docs/manual.tex | Advanced Tasks / Resource Files | mk/mk.framework.mk mk/mk.prog.mk mk/mk.lib.mk scripts/diff-aware-copy.sh
+never | - | docs/manual.tex | Advanced Tasks / Generated Headers | mk/mk.prog.mk mk/mk.lib.mk
+2026-12-28T09:00Z | 3ffcdbf42d2c | docs/manual.tex | Advanced Tasks / Versioned Shared Libraries | mk/mk.lib.mk
+never | - | docs/manual.tex | Advanced Tasks / Running a Built Program | mk/mk.common.mk scripts/run-exec.sh scripts/run-not-found.sh
+never | - | docs/manual.tex | Advanced Tasks / Self-Documentation: bmake help | mk/mk.help.mk
+2026-12-28T09:00Z | 3745c06b4a9d | docs/manual.tex | Advanced Tasks / Convenience Targets | mk/mk.workspace.mk mk/mk.framework.mk
+2026-12-28T09:00Z | bb545653de9d | docs/manual.tex | Advanced Tasks / How the Build Is Ordered, and What Is Rebuilt | scripts/gen-fw-order.sh scripts/gen-mod-order.sh mk/mk.prog.mk mk/mk.lib.mk
+2026-12-28T09:00Z | 180b5ceb981d | docs/manual.tex | Qt Applications / A Qt Program | mk/mk.qt.mk mk/mk.prog.mk
+never | - | docs/manual.tex | Qt Applications / What Is Generated | mk/mk.qt.mk
+never | - | docs/manual.tex | Qt Applications / Translations | mk/mk.qt.mk
+never | - | docs/manual.tex | Qt Applications / Qt in a Library | mk/mk.qt.mk mk/mk.lib.mk
+never | - | docs/manual.tex | Qt Applications / Finding Qt | mk/mk.qt.mk scripts/qt-tool.sh
+never | - | docs/manual.tex | Qt Applications / Running and Testing | mk/mk.qt.mk mk/mk.common.mk
+never | - | docs/manual.tex | Qt Applications / Limits | mk/mk.qt.mk
+2026-12-28T09:00Z | 656748d08c69 | docs/manual.tex | Installing and Distributing / Installing | mk/mk.workspace.mk mk/mk.framework.mk mk/mk.prog.mk mk/mk.lib.mk
+never | - | docs/manual.tex | Installing and Distributing / Bundling | scripts/bundle-runtime.sh mk/mk.common.mk
+never | - | docs/manual.tex | Installing and Distributing / Package Formats | mk/mk.workspace.mk
+never | - | docs/manual.tex | Cross-Platform Compilation and Testing / The Target Key | mk/mk.common.mk
+never | - | docs/manual.tex | Cross-Platform Compilation and Testing / Choosing the Target | mk/mk.common.mk mk/mk.toolchain.*.mk
+never | - | docs/manual.tex | Cross-Platform Compilation and Testing / Cross-Compiling for Linux, FreeBSD, NetBSD and macOS | mk/mk.toolchain.llvm.mk tests/harness/fetch/*.sh
+never | - | docs/manual.tex | Cross-Platform Compilation and Testing / Windows Programs | mk/mk.toolchain.*.mk mk/mk.vcvarsall.mk scripts/msvc-cc-wrapper.sh
+never | - | docs/manual.tex | Cross-Platform Compilation and Testing / Running and Testing What You Cross-Built | mk/mk.crosstest.mk scripts/cross-test.sh
+never | - | docs/manual.tex | Cross-Platform Compilation and Testing / Several Targets, One Run | mk/mk.common.mk
+never | - | docs/manual.tex | Cross-Platform Compilation and Testing / The Project's Own Test Matrix | tests/harness/matrix.sh tests/harness/matrix.tsv
+never | - | docs/manual.tex | Testing / Unit Tests in a Module | mk/mk.test.mk
+never | - | docs/manual.tex | Testing / Running Tests | mk/mk.test.mk
+never | - | docs/manual.tex | Testing / Test Modules (.tst) | mk/mk.tst.mk
+never | - | docs/manual.tex | Testing / Sanitizers | mk/mk.common.mk
+never | - | docs/manual.tex | Testing / What a Test Links, and Which ATF | mk/mk.test.mk mk/mk.atf.mk mk/mk.atfbmk.mk
+never | - | docs/manual.tex | Testing / Tests on Other Targets and on Windows | mk/mk.test.mk mk/mk.crosstest.mk mk/mk.atfbmk.mk
+never | - | docs/manual.tex | Linting / Warnings | mk/mk.common.mk
+never | - | docs/manual.tex | Linting / Documentation Coverage | mk/mk.docs.mk
+never | - | docs/manual.tex | Linting / Static Analysis: clang-tidy, cppcheck | mk/mk.toolchain.llvm.mk
+never | - | docs/manual.tex | Linting / Sanitizers as Run-Time Lint | mk/mk.common.mk
+never | - | docs/manual.tex | Profiling / Sampling Profilers | mk/mk.common.mk
+never | - | docs/manual.tex | Profiling / Instrumented Builds: gprof and Coverage | mk/mk.common.mk
+never | - | docs/manual.tex | Profiling / Performance as a Test | mk/mk.test.mk mk/mk.tst.mk
+2026-12-28T09:00Z | 656748d08c69 | docs/manual.tex | Tutorial: Building System and Hello From Scratch / Step 1 --- Create the Workspace | mk/mk.workspace.mk mk/mk.framework.mk mk/mk.prog.mk mk/mk.lib.mk
+2026-12-28T09:00Z | 656748d08c69 | docs/manual.tex | Tutorial: Building System and Hello From Scratch / Step 2 --- Create the System Framework | mk/mk.workspace.mk mk/mk.framework.mk mk/mk.prog.mk mk/mk.lib.mk
+2026-12-28T09:00Z | 656748d08c69 | docs/manual.tex | Tutorial: Building System and Hello From Scratch / Step 3 --- Create the Hello Framework | mk/mk.workspace.mk mk/mk.framework.mk mk/mk.prog.mk mk/mk.lib.mk
+2026-12-28T09:00Z | 656748d08c69 | docs/manual.tex | Tutorial: Building System and Hello From Scratch / Step 4 --- Create the libgreet.m Library Module | mk/mk.workspace.mk mk/mk.framework.mk mk/mk.prog.mk mk/mk.lib.mk
+2026-12-28T09:00Z | 656748d08c69 | docs/manual.tex | Tutorial: Building System and Hello From Scratch / Step 5 --- Create the hello.m Executable Module | mk/mk.workspace.mk mk/mk.framework.mk mk/mk.prog.mk mk/mk.lib.mk
+2026-12-28T09:00Z | 656748d08c69 | docs/manual.tex | Tutorial: Building System and Hello From Scratch / Step 6 --- Build | mk/mk.workspace.mk mk/mk.framework.mk mk/mk.prog.mk mk/mk.lib.mk
+2026-12-28T09:00Z | 656748d08c69 | docs/manual.tex | Tutorial: Building System and Hello From Scratch / Step 7 --- Run It | mk/mk.workspace.mk mk/mk.framework.mk mk/mk.prog.mk mk/mk.lib.mk
+never | - | docs/manual.tex | Tutorial: Building System and Hello From Scratch / Step 8 --- Clean Up | mk/mk.workspace.mk mk/mk.framework.mk mk/mk.prog.mk mk/mk.lib.mk
+never | - | docs/manual.tex | Settings Reference / What a makefile declares | mk/mk.*.mk
+never | - | docs/manual.tex | Settings Reference / Target and toolchain | mk/mk.*.mk
+never | - | docs/manual.tex | Settings Reference / Flags | mk/mk.*.mk
+never | - | docs/manual.tex | Settings Reference / Tools | mk/mk.*.mk
+never | - | docs/manual.tex | Settings Reference / Imports and fetched sources | mk/mk.*.mk
+never | - | docs/manual.tex | Settings Reference / Qt | mk/mk.*.mk
+never | - | docs/manual.tex | Settings Reference / Runs, tests and documentation | mk/mk.*.mk
+never | - | docs/manual.tex | Settings Reference / Install, bundle and run | mk/mk.*.mk
+never | - | README.md | Documentation | VERSION.md man/man7/bmake-it.7
+never | - | README.md | Features | mk/mk.*.mk
+2026-12-28T09:00Z | 0fe6e6d42efc | README.md | Layout | mk/mk.*.mk scripts/*.sh
+never | - | README.md | Prerequisites | mk/mk.paths.*.mk mk/mk.toolchain.*.mk
+never | - | README.md | Using Bmake It in your own project | scripts/install-env.sh scripts/bmk-names.sh scripts/check-names.sh
+never | - | README.md | Quick start | mk/mk.common.mk mk/mk.workspace.mk examples/myworkspace/makefile
+never | - | README.md | Domain model | mk/mk.workspace.mk mk/mk.framework.mk mk/mk.prog.mk mk/mk.lib.mk
+never | - | README.md | Target key | mk/mk.common.mk
+never | - | README.md | Status | mk/mk.common.mk mk/mk.lib.mk mk/mk.qt.mk mk/mk.requires.mk scripts/bundle-runtime.sh
+never | - | README.md | Methodology | -
+never | - | README.md | License | -
+never | - | docs/spec/00-overview.md | * | mk/mk.*.mk
+never | - | docs/spec/05-setup-and-administration.md | * | scripts/install-env.sh mk/mk.paths.*.mk
+never | - | docs/spec/10-directory-layout.md | * | mk/mk.workspace.mk mk/mk.framework.mk mk/mk.prog.mk mk/mk.lib.mk mk/mk.common.mk
+never | - | docs/spec/20-headers-and-linking.md | * | mk/mk.searchpaths.mk mk/mk.prog.mk mk/mk.lib.mk
+never | - | docs/spec/25-imported-libraries.md | * | mk/mk.lib.mk mk/mk.paths.*.mk
+never | - | docs/spec/26-fetched-external-sources.md | * | mk/mk.lib.mk
+never | - | docs/spec/27-prerequisite-software.md | * | mk/mk.requires.mk scripts/requires-report.sh
+never | - | docs/spec/28-platform-toolchain-constraints.md | * | mk/mk.constraints.mk mk/mk.constraint-axis.mk mk/mk.skipped.mk
+never | - | docs/spec/29-cross-platform-builds.md | * | mk/mk.common.mk mk/mk.toolchain.*.mk mk/mk.crosstest.mk
+never | - | docs/spec/30-build-sequence.md | * | mk/mk.workspace.mk mk/mk.framework.mk scripts/gen-fw-order.sh scripts/gen-mod-order.sh
+never | - | docs/spec/40-cli-reference.md | * | mk/mk.common.mk mk/mk.workspace.mk mk/mk.framework.mk mk/mk.prog.mk mk/mk.lib.mk
+never | - | docs/spec/50-makefile-macros.md | * | mk/mk.*.mk
+never | - | docs/spec/60-bsd-make-validation-plan.md | * | -
+never | - | docs/spec/70-documentation-generation.md | * | mk/mk.docs.mk
+never | - | docs/spec/80-unit-testing.md | * | mk/mk.test.mk mk/mk.tst.mk mk/mk.crosstest.mk mk/mk.atf.mk mk/mk.atfbmk.mk scripts/cross-test.sh
+never | - | docs/spec/81-atf-feature-matrix.md | * | contrib/atf-bmk/*/*.* mk/mk.atfbmk.mk scripts/atf-build.sh
+never | - | docs/spec/85-names-and-paths.md | * | scripts/bmk-names.sh scripts/check-names.sh mk/mk.common.mk
+never | - | docs/spec/90-qt-development.md | * | mk/mk.qt.mk scripts/qt-tool.sh
+never | - | docs/spec/95-installation-and-packaging.md | * | scripts/bundle-runtime.sh mk/mk.prog.mk mk/mk.lib.mk mk/mk.workspace.mk mk/mk.framework.mk
+never | - | man/man5/mk.atf.mk.5 | * | mk/mk.atf.mk
+never | - | man/man5/mk.atfbmk.mk.5 | * | mk/mk.atfbmk.mk scripts/atf-build.sh
+never | - | man/man5/mk.common.mk.5 | * | mk/mk.common.mk
+never | - | man/man5/mk.constraint-axis.mk.5 | * | mk/mk.constraint-axis.mk
+never | - | man/man5/mk.constraints.mk.5 | * | mk/mk.constraints.mk
+never | - | man/man5/mk.crosstest.mk.5 | * | mk/mk.crosstest.mk scripts/cross-test.sh
+never | - | man/man5/mk.delayload.mk.5 | * | mk/mk.delayload.mk
+never | - | man/man5/mk.docs.mk.5 | * | mk/mk.docs.mk
+never | - | man/man5/mk.framework.mk.5 | * | mk/mk.framework.mk
+never | - | man/man5/mk.help.mk.5 | * | mk/mk.help.mk
+never | - | man/man5/mk.lib.mk.5 | * | mk/mk.lib.mk
+never | - | man/man5/mk.local.mk.5 | * | mk/mk.local.mk
+never | - | man/man5/mk.paths.5 | * | mk/mk.paths.*.mk
+never | - | man/man5/mk.paths.darwin.mk.5 | * | mk/mk.paths.*.mk
+never | - | man/man5/mk.paths.default.mk.5 | * | mk/mk.paths.*.mk
+never | - | man/man5/mk.paths.freebsd.mk.5 | * | mk/mk.paths.*.mk
+never | - | man/man5/mk.paths.linux.mk.5 | * | mk/mk.paths.*.mk
+never | - | man/man5/mk.paths.netbsd.mk.5 | * | mk/mk.paths.*.mk
+never | - | man/man5/mk.prog.mk.5 | * | mk/mk.prog.mk mk/mk.common.mk
+never | - | man/man5/mk.qt.mk.5 | * | mk/mk.qt.mk scripts/qt-tool.sh
+never | - | man/man5/mk.requires.mk.5 | * | mk/mk.requires.mk scripts/requires-report.sh
+never | - | man/man5/mk.resolved.mk.5 | * | mk/mk.resolved.mk
+never | - | man/man5/mk.searchpaths.mk.5 | * | mk/mk.searchpaths.mk
+never | - | man/man5/mk.skipped.mk.5 | * | mk/mk.skipped.mk
+never | - | man/man5/mk.test.mk.5 | * | mk/mk.test.mk
+never | - | man/man5/mk.toolchain.gcc.mk.5 | * | mk/mk.toolchain.gcc.mk
+never | - | man/man5/mk.toolchain.llvm.mk.5 | * | mk/mk.toolchain.llvm.mk
+never | - | man/man5/mk.toolchain.msvc.mk.5 | * | mk/mk.toolchain.msvc.mk
+never | - | man/man5/mk.tst.mk.5 | * | mk/mk.tst.mk
+never | - | man/man5/mk.vcvarsall.mk.5 | * | mk/mk.vcvarsall.mk
+never | - | man/man5/mk.workspace.mk.5 | * | mk/mk.workspace.mk scripts/bundle-runtime.sh
+never | - | man/man7/bmake-it.7 | * | mk/mk.*.mk
+never | - | VERSION.md | * | VERSION
+never | - | contrib/README.md | * | mk/mk.atf.mk mk/mk.atfbmk.mk scripts/atf-build.sh
+never | - | tests/README.md | * | tests/harness/run-tests.sh tests/harness/matrix.sh tests/harness/matrix.tsv
+never | - | examples/qtedit/README.md | * | mk/mk.qt.mk examples/qtedit/Edit/makefile examples/qtedit/Edit/qtedit.m/makefile
