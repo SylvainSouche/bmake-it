@@ -97,6 +97,10 @@ what `install` takes (`INSTALL_DEV=yes` too) and builds nothing.
   fails. That happens to a workspace library when bundling from a module (the other
   modules' libraries keep the run path of their build), and on Debian to any Qt
   program that loads QtNetwork, whose `libproxy` has a run path of its own.
+- **NetBSD** looks for what a library loads on that library's own run path only, never
+  the program's. A carried library that loads another carried library therefore needs
+  `$ORIGIN` in its own run path: a package built without it needs `patchelf`, and
+  without `patchelf` `bundle` says so and fails.
 - **Cross targets.** `ldd` asks the machine's own loader, so an ELF target this machine
   cannot run is refused before installing; a macOS bundle is made on macOS.
 - **Choosing.** `BUNDLE_SYSTEM_LIBS=` (shell patterns over file names) leaves more to
@@ -145,7 +149,9 @@ A tree in which something loads Qt also gets what Qt opens by itself, its plugin
 Test: case 128 (libraries) and case 129 (a Qt program: platform plugin, translation,
 image format plugin, TLS, nothing loaded from outside the tree), on macOS, FreeBSD and
 Linux (Debian, with `patchelf`) and Windows (mingw and MSVC; case 128 also Cygwin).
-Not run on NetBSD, and no Qt bundle has yet been tried on a machine without Qt.
+On NetBSD (arm64 and amd64) case 128 runs without `patchelf`: the refusal above, then a
+package that looks beside itself; NetBSD with `patchelf`, and Qt there, are untried. No Qt
+bundle has yet been tried on a machine without Qt.
 
 ## Solutions by operating system
 

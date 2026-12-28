@@ -98,7 +98,7 @@ qt_dep() { # qt_dep <file>: the first Qt library it loads, as the platform names
         macos) otool -L "$1" | sed -n 's/^[[:space:]]\{1,\}\(.*\) (compatibility version .*$/\1/p' |
                    grep -E '(^|/)Qt[A-Za-z0-9]*\.framework/|/libQt[0-9][^/]*\.dylib$' | head -n 1 ;;
         win)   "$objdump" -p "$1" 2>/dev/null | sed -n 's/^[[:space:]]*DLL Name: \(Qt[0-9].*\)$/\1/p' | tr -d '\r' | head -n 1 ;;
-        *)     ldd "$1" 2>/dev/null | sed -n 's/^[[:space:]]*libQt[0-9][A-Za-z0-9]*\.so[^ ]* => \(\/[^ ]*\).*$/\1/p' | head -n 1 ;;
+        *)     ldd "$1" 2>/dev/null | sed -n 's/^.* => \(\/[^ ]*\/libQt[0-9][A-Za-z0-9]*\.so[^ \/]*\).*$/\1/p' | head -n 1 ;;
     esac
 }
 
@@ -274,6 +274,18 @@ elf_system() { # elf_system <name> <path>
         'libX11.so*' 'libX11-xcb.so*' 'libxcb.so*' 'libwayland-client.so*' 'libasound.so*' \
         'libfontconfig.so*' 'libfreetype.so*' 'libharfbuzz.so*'
 }
+# NetBSD's ldd names a library as the linker was told: -lfoo.1 => /x/libfoo.so.1.
+# The name the loader looks for is that file's.
+elf_name() { # elf_name <name as ldd says it> <path>
+    case $1 in -l*) ;; *) printf '%s\n' "$1"; return 0 ;; esac
+    case $2 in "not found"*) ;; *) printf '%s\n' "${2##*/}"; return 0 ;; esac
+    _l=${1#-l}
+    if find_in_dirs "lib$_l.so" >/dev/null; then printf 'lib%s.so\n' "$_l"; return 0; fi
+    case $_l in
+        *.[0-9]*) printf 'lib%s.so.%s\n' "${_l%.*}" "${_l##*.}" ;;
+        *) printf 'lib%s.so\n' "$_l" ;;
+    esac
+}
 elf_one() {
     f=$1
     ldd "$f" > "$work/ldd" 2>"$work/err" || {
@@ -281,6 +293,7 @@ elf_one() {
         fail "ldd cannot read ${f##*/}: $(cat "$work/err")"; }
     sed -n 's/^[[:space:]]*\([^[:space:]]*\) => \(.*\)$/\1	\2/p' "$work/ldd" | sed 's/ (0x[0-9a-f]*)$//' > "$work/deps"
     while IFS='	' read -r name path <&3; do
+        name=$(elf_name "$name" "$path")
         case $path in
             "$root"/*) continue ;;
             "not found"*)
@@ -296,11 +309,24 @@ elf_one() {
     case $f in "$libdir"/*) ;; *) return 0 ;; esac
     [ -n "$(origin_of "$f")" ] || return 0
     command -v readelf >/dev/null 2>&1 || return 0
-    rp=$(readelf -d "$f" 2>/dev/null | sed -n 's/.*(RUNPATH).*\[\(.*\)\]$/\1/p')
-    [ -n "$rp" ] || return 0
-    case ":$rp" in *':$ORIGIN'*) return 0 ;; esac
-    command -v patchelf >/dev/null 2>&1 ||
-        fail "${f##*/} has a run path of its own ($rp), so what it loads is not looked for beside it, and patchelf is not installed to change it"
+    readelf -d "$f" > "$work/dyn" 2>/dev/null || return 0
+    if [ "$(uname -s)" = NetBSD ]; then
+        # what a library loads is looked for on its own run path, never the program's
+        rp=$(sed -n 's/.*(R[UN]*PATH).*\[\(.*\)\]$/\1/p' "$work/dyn" | head -n 1)
+        case ":$rp" in *':$ORIGIN'*) return 0 ;; esac
+        sibling=""
+        for n in $(sed -n 's/.*(NEEDED).*\[\(.*\)\]$/\1/p' "$work/dyn"); do
+            [ ! -f "$libdir/$n" ] || sibling=$n
+        done
+        [ -n "$sibling" ] || return 0
+        why="${f##*/} loads $sibling, carried beside it, which NetBSD looks for only on ${f##*/}'s own run path"
+    else
+        rp=$(sed -n 's/.*(RUNPATH).*\[\(.*\)\]$/\1/p' "$work/dyn")
+        [ -n "$rp" ] || return 0
+        case ":$rp" in *':$ORIGIN'*) return 0 ;; esac
+        why="${f##*/} has a run path of its own ($rp), so what it loads is not looked for beside it"
+    fi
+    command -v patchelf >/dev/null 2>&1 || fail "$why, and patchelf is not installed to change it"
     case $f in "$libdir"/plugins/*) patchelf --set-rpath '$ORIGIN/../..' "$f" ;; *) patchelf --set-rpath '$ORIGIN' "$f" ;; esac
 }
 elf_plugins() { # Qt opens these itself: no import list names them

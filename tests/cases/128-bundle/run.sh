@@ -52,6 +52,7 @@ cc=$(bmake -C Fw/libthird.m -V '${CC}')
 echo 'int third2(void) { return 40; }' > "$EXT/src/third2.c"
 printf 'int third2(void);\nint third(void) { return third2() + 2; }\n' > "$EXT/src/third.c"
 echo 'int third(void);' > "$EXT/include/third.h"
+third_ldflags=""
 build_ext() {
     case $BMK_T_OS in
         macos)
@@ -65,7 +66,8 @@ build_ext() {
                 -L"$EXT/lib" -lthird2 ;;
         *)
             $cc -shared -fPIC "$EXT/src/third2.c" -o "$EXT/lib/libthird2.so" -Wl,-soname,libthird2.so &&
-            $cc -shared -fPIC "$EXT/src/third.c" -o "$EXT/lib/libthird.so" -Wl,-soname,libthird.so -L"$EXT/lib" -lthird2 ;;
+            $cc -shared -fPIC "$EXT/src/third.c" -o "$EXT/lib/libthird.so" -Wl,-soname,libthird.so -L"$EXT/lib" -lthird2 \
+                $third_ldflags ;;
     esac
 }
 build_ext > "$ROOT/ext.log" 2>&1 || { cat "$ROOT/ext.log" >&2; fail "could not make the packages"; }
@@ -101,6 +103,18 @@ bmake >"$ROOT/build.log" 2>&1 || { cat "$ROOT/build.log" >&2; fail "build"; }
 if bmake bundle >"$ROOT/nodest.log" 2>&1; then fail "bundle without DESTDIR"; fi
 grep -q 'needs DESTDIR=' "$ROOT/nodest.log" || { cat "$ROOT/nodest.log" >&2; fail "no message without DESTDIR"; }
 ! grep -q '===> installed' "$ROOT/nodest.log" || fail "installed without DESTDIR"
+
+# NetBSD looks for what a library loads on that library's own run path only: a
+# package without one needs patchelf, and without it the bundle is refused. The
+# rest of the case then uses a package that looks beside itself.
+if [ "$(uname -s)" = NetBSD ] && ! command -v patchelf >/dev/null 2>&1; then
+    if bmake bundle DESTDIR="$ROOT/refused" PREFIX=/opt/app >"$ROOT/refused.log" 2>&1; then
+        fail "a library that cannot find the one beside it, no patchelf, and no refusal"
+    fi
+    grep -q 'patchelf is not installed' "$ROOT/refused.log" || { cat "$ROOT/refused.log" >&2; fail "the refusal does not name patchelf"; }
+    third_ldflags='-Wl,-z,origin -Wl,-rpath,$ORIGIN'
+    build_ext > "$ROOT/ext.log" 2>&1 || { cat "$ROOT/ext.log" >&2; fail "could not rebuild the packages"; }
+fi
 
 # --- bundle --------------------------------------------------------------------------
 STAGE="$ROOT/a stage (1)"
